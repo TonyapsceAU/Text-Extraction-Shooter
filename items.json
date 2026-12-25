@@ -1,0 +1,6 @@
+[
+  { "id": "encrypted-disk", "name": "加密磁碟", "category": "valuable", "value": 420 },
+  { "id": "gunpowder", "name": "軍用火藥", "category": "material", "value": 210 },
+  { "id": "suppressor-parts", "name": "消音器零件", "category": "material", "value": 340 },
+  { "id": "bandage", "name": "止血繃帶", "category": "medical", "value": 120, "heal": 35 }
+]

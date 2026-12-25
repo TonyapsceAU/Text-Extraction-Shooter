@@ -1,0 +1,27 @@
+{
+  "tables": [
+    {
+      "id": "container_common",
+      "entries": [
+        { "itemId": "encrypted-disk", "weight": 20 },
+        { "itemId": "gunpowder", "weight": 35 },
+        { "itemId": "suppressor-parts", "weight": 25 },
+        { "itemId": "bandage", "weight": 20 }
+      ]
+    },
+    {
+      "id": "enemy_common",
+      "entries": [
+        { "itemId": "gunpowder", "weight": 50 },
+        { "itemId": "bandage", "weight": 50 }
+      ]
+    },
+    {
+      "id": "enemy_heavy",
+      "entries": [
+        { "itemId": "suppressor-parts", "weight": 60 },
+        { "itemId": "encrypted-disk", "weight": 40 }
+      ]
+    }
+  ]
+}

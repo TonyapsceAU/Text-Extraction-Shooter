@@ -1,0 +1,18 @@
+[
+  {
+    "id": "scavenger",
+    "name": "拾荒槍手",
+    "maxHp": 45,
+    "damage": 14,
+    "accuracy": 0.52,
+    "lootTable": "enemy_common"
+  },
+  {
+    "id": "heavy-sentry",
+    "name": "重裝哨兵",
+    "maxHp": 75,
+    "damage": 22,
+    "accuracy": 0.62,
+    "lootTable": "enemy_heavy"
+  }
+]

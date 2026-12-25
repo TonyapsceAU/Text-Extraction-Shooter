@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemies",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "maxHp", "damage", "accuracy", "lootTable"],
+    "properties": {
+      "id": { "type": "string" },
+      "name": { "type": "string" },
+      "maxHp": { "type": "integer", "minimum": 1 },
+      "damage": { "type": "integer", "minimum": 0 },
+      "accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+      "lootTable": { "type": "string" }
+    },
+    "additionalProperties": false
+  }
+}

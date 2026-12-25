@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEAD DROP // 文字撤離射擊原型</title>
+</head>
+<body>
+  <div class="app">
+    <div class="bar" id="hud"></div>
+    <div class="grid">
+      <div class="panel">
+        <div class="log" id="log"></div>
+        <div class="actions" id="actions"></div>
+      </div>
+      <aside class="panel">
+        <strong>戰利品 / 保險箱</strong>
+        <div id="stashView" style="margin-top:8px;font-size:13px;"></div>
+        <div class="save-actions">
+          <button id="exportSave">匯出存檔</button>
+          <button id="importSave">匯入存檔</button>
+          <input id="importFile" type="file" accept="application/json" hidden />
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

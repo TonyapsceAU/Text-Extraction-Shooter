@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Items",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "category", "value"],
+    "properties": {
+      "id": { "type": "string" },
+      "name": { "type": "string" },
+      "category": { "enum": ["weapon", "ammo", "medical", "tactical", "valuable", "material"] },
+      "value": { "type": "integer", "minimum": 0 },
+      "heal": { "type": "integer", "minimum": 0 }
+    },
+    "additionalProperties": false
+  }
+}

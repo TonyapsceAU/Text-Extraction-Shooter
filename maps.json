@@ -1,0 +1,12 @@
+[
+  {
+    "id": "container-yard",
+    "name": "廢棄貨櫃場",
+    "risk": "low",
+    "sectors": 3,
+    "baseNoise": 10,
+    "extractTurns": 2,
+    "spawnPoints": ["north-gate", "service-corridor", "depot"],
+    "exits": ["north-extraction"]
+  }
+]
