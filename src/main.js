@@ -82,6 +82,7 @@ const state = {
   selectedStoryTab: "tasks",
   deployTab: "map",
   characterTab: "loadout",
+  raidCharacterTab: "status",
   buildingIndex: 0,
   noise: 0,
   extractTurnsLeft: 0,
@@ -551,6 +552,50 @@ function placeRaidItem(item) {
   return true;
 }
 
+function equipFromRaidInventory(container, index) {
+  if (!["raidRig", "raidPocket", "raidBag"].includes(container)) return;
+  const source = getRaidContainer(container);
+  const candidate = source[index];
+  if (!candidate?.equipmentSlot) return;
+  const slot = candidate.equipmentSlot;
+  const currentItem = equippedItem(slot);
+  const removesFromRig = source === state.raidRig ? 1 : 0;
+  const removesFromBag = source === state.raidBag ? 1 : 0;
+  const newCapacity = slot === "tacticalRig" || slot === "backpack"
+    ? (candidate.slots ?? 0) + (slot === "backpack" ? (state.facilities.storage ?? 0) * 2 : 0)
+    : null;
+
+  if (slot === "tacticalRig" && state.raidRig.length - removesFromRig > newCapacity) {
+    log("先清空戰術胸掛內多出的物品，才能更換裝備。", "tag-warn");
+    return;
+  }
+  if (slot === "backpack" && state.raidBag.length - removesFromBag > newCapacity) {
+    log("先清空背包內多出的物品，才能更換裝備。", "tag-warn");
+    return;
+  }
+  const projectedCount = raidInventoryCount() - 1 + (currentItem ? 1 : 0);
+  const projectedCapacity = newCapacity === null
+    ? totalRaidCapacity()
+    : totalRaidCapacity() - CONTAINER_CAPACITY[slot] + newCapacity;
+  if (projectedCount > projectedCapacity) {
+    log("沒有足夠的容器空間收納替換下來的裝備。", "tag-warn");
+    return;
+  }
+
+  source.splice(index, 1);
+  state.equipment[slot] = candidate.id;
+  updateContainerCapacities();
+  if (currentItem && !placeRaidItem(structuredClone(currentItem))) {
+    state.equipment[slot] = currentItem.id;
+    updateContainerCapacities();
+    source.splice(index, 0, candidate);
+    log("沒有可用空間收納替換下來的裝備。", "tag-warn");
+    return;
+  }
+  persistHideout();
+  render();
+}
+
 function removeRaidItem(container, index) {
   const list = container === "tacticalRig" ? state.raidRig : container === "pocket" ? state.raidPocket : state.raidBag;
   return list.splice(index, 1)[0];
@@ -653,6 +698,7 @@ function deploy() {
   state.raidLootPoints = structuredClone(map.lootPoints).map((point) => ({ ...point, searched: false, opened: false }));
   state.searchedLootPoints = [];
   state.raidMode = "combat";
+  state.raidCharacterTab = "status";
   state.inCover = false;
   state.deadEnemyInventory = [];
   state.enemy = null;
@@ -1539,6 +1585,11 @@ function renderRaidMap() {
 function renderRaidInventory() {
   const inventory = document.querySelector("#raidInventory");
   inventory.replaceChildren();
+  const loadoutSelected = state.raidCharacterTab === "loadout";
+  document.querySelector("#raidInventoryHeading").textContent = loadoutSelected ? "裝備與攜帶物資" : "快捷物資";
+  const inventoryHelp = document.querySelector("#raidInventoryHelp");
+  inventoryHelp.hidden = !loadoutSelected;
+  inventoryHelp.textContent = loadoutSelected ? "可裝備目前攜帶的物品；替換下來的裝備會放回容器。" : "";
   [
     ["Tactical Rig", "raidRig", CONTAINER_CAPACITY.tacticalRig],
     ["Pocket", "raidPocket", CONTAINER_CAPACITY.pocket],
@@ -1547,6 +1598,9 @@ function renderRaidInventory() {
     const list = state[key];
     const group = inventoryGroup(title, list, `${list.length}/${capacity}`, (item, index) => {
       const actions = [];
+      if (loadoutSelected && item.equipmentSlot) {
+        actions.push({ label: "裝備", handler: () => equipFromRaidInventory(key, index) });
+      }
       if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useBandage({ container: key, index }), disabled: item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding") });
       actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= SAFE_CONTAINER_CAPACITY });
       return actions;
@@ -1567,19 +1621,50 @@ function renderRaid() {
   state.hp = totalBodyHealth();
   state.maxHp = TOTAL_BODY_HP;
   document.querySelector("#raidStatus").innerHTML = `<span>HP <strong>${state.hp}/${state.maxHp}</strong></span><span>NOISE <strong>${state.noise}</strong></span><span>AREA <strong>${Math.min(state.buildingIndex + 1, map.buildings.length)}/${map.buildings.length}</strong></span>`;
-  document.querySelector("#raidCharacter").replaceChildren(
-    statusMetric("Total HP", state.hp, state.maxHp),
-    statusMetric("Hydration", state.hydration, 100),
-    statusMetric("Energy", state.energy, 100),
-    statusMetric("Noise", state.noise, Math.max(100, state.noise))
-  );
-  const active = document.createElement("div");
-  active.className = "condition-list";
-  active.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
-  document.querySelector("#raidCharacter").append(active);
+  syncRaidCharacterTabs();
+  renderRaidCharacter();
   renderRaidMap();
   renderRaidInventory();
   renderRaidActions();
+}
+
+function renderRaidCharacter() {
+  const character = document.querySelector("#raidCharacter");
+  character.replaceChildren();
+  if (state.raidCharacterTab === "status") {
+    character.append(
+      statusMetric("Total HP", state.hp, state.maxHp),
+      statusMetric("Hydration", state.hydration, 100),
+      statusMetric("Energy", state.energy, 100),
+      statusMetric("Noise", state.noise, Math.max(100, state.noise))
+    );
+    const active = document.createElement("div");
+    active.className = "condition-list";
+    active.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
+    character.append(active);
+    return;
+  }
+
+  character.append(metricGrid([
+    ["TOTAL HP", `${state.hp} / ${state.maxHp}`],
+    ["TOTAL WEIGHT", `${totalLoadoutWeight().toFixed(1)} kg`]
+  ]));
+  appendSectionLabel(character, "EQUIPMENT");
+  const equipmentList = document.createElement("div");
+  equipmentList.className = "equipment-list";
+  EQUIPMENT_SLOTS.forEach(([slot, label]) => {
+    const row = document.createElement("div");
+    row.className = "equipment-row";
+    const slotLabel = document.createElement("span");
+    slotLabel.textContent = label;
+    const slotValue = document.createElement("strong");
+    const item = equippedItem(slot);
+    const capacity = slot === "tacticalRig" || slot === "backpack" ? CONTAINER_CAPACITY[slot] : null;
+    slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
+    row.append(slotLabel, slotValue);
+    equipmentList.append(row);
+  });
+  character.append(equipmentList);
 }
 
 function renderRaidActions() {
@@ -1617,6 +1702,21 @@ function setCharacterTab(tab) {
     button.setAttribute("aria-selected", String(button.dataset.characterTab === tab));
   });
   renderLoadout();
+}
+
+function setRaidCharacterTab(tab) {
+  state.raidCharacterTab = tab;
+  syncRaidCharacterTabs();
+  renderRaidCharacter();
+  renderRaidInventory();
+}
+
+function syncRaidCharacterTabs() {
+  document.querySelectorAll("[data-raid-character-tab]").forEach((button) => {
+    const selected = button.dataset.raidCharacterTab === state.raidCharacterTab;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-selected", String(selected));
+  });
 }
 
 function renderResult() {
@@ -1724,6 +1824,9 @@ document.querySelectorAll("[data-deploy-tab]").forEach((button) => {
 });
 document.querySelectorAll("[data-character-tab]").forEach((button) => {
   button.addEventListener("click", () => setCharacterTab(button.dataset.characterTab));
+});
+document.querySelectorAll("[data-raid-character-tab]").forEach((button) => {
+  button.addEventListener("click", () => setRaidCharacterTab(button.dataset.raidCharacterTab));
 });
 document.querySelector("#restoreCharacter").addEventListener("click", restoreAtHideout);
 document.querySelector("#toggleAudio").addEventListener("click", () => {

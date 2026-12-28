@@ -41,7 +41,7 @@
             ✅ 保險箱規則、
             ✅ 預計噪音基線、
             ✅ 部署確認按鈕
-        - buttons：分頁切換 (map / preflight)
+        ✅ buttons：分頁切換 (map / preflight)
     - gun-mod（改裝工作台／檢視）：cover`character` with `gun-mod`when click mod button on gun item（與 `middle-inventory`、`right-storage` 並排，直接拖入或點選配件裝卸）
         - weapon-header：當前選中武器、口徑、耐久度、整體功能狀態（`Operable` / `Missing Vital Part`）
         - attachment-slots：槍管／槍口（Muzzle）、護木／導軌（Handguard / Rail）、光學瞄具（Optic）、戰術配件（Tactical：雷射/手電）、彈匣（Magazine）、槍托（Stock）、握把（Grip）、機匣／內部（Receiver / Core）
@@ -52,8 +52,8 @@
 - IN_RAID
     - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character
         - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
-        - action-log：戰鬥／搜刮／噪音／事件紀錄
-        - character：
+        ✅ action-log：戰鬥／搜刮／噪音／事件紀錄
+        - character：STATUS / loadout
             - OPERATOR STATUS : HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
             - loadout 
     - actions
@@ -220,6 +220,7 @@ sort inventory
 enemies should have same health mechanic as player
 add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
-in raid should be able to switch staus and loadout
+✅ In-raid right character panel can switch between Status and Loadout and equip carried items.
 better storage ui/ stack or grid
 the invertory's Tactical Rig and Backpack should also show the rig and bag 's name character equiped
+combine both design of the character-pannel from in-raid and hideout 

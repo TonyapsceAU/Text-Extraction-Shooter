@@ -87,6 +87,10 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .preflight-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; }
 .preflight-list strong { color: var(--text); font-weight: 550; text-align: right; }
 .three-column.raid-grid { grid-template-columns: minmax(210px, .72fr) minmax(380px, 1.45fr) minmax(250px, .85fr); }
+.raid-character-tabs { margin-bottom: 14px; }
+.raid-character-tabs .tab-button { flex: 1; }
+.raid-inventory h3 { margin-bottom: 8px; font-size: 12px; }
+.raid-inventory-help { margin-bottom: 10px; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .raid-heading { align-items: center; }
 .raid-status { display: flex; gap: 14px; color: var(--muted); font-size: 10px; }
 .raid-status strong { color: var(--text); }

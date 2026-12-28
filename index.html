@@ -106,9 +106,14 @@
           </section>
           <aside class="panel column-panel" id="right-character">
             <div class="panel-heading"><div><span class="eyebrow">OPERATOR STATUS</span><h2>角色狀態</h2></div><span class="panel-mark">03</span></div>
+            <div class="tabs character-tabs raid-character-tabs" role="tablist" aria-label="戰局角色檢視">
+              <button class="tab-button active" data-raid-character-tab="status" role="tab" aria-selected="true">STATUS</button>
+              <button class="tab-button" data-raid-character-tab="loadout" role="tab" aria-selected="false">Loadout</button>
+            </div>
             <div id="raidCharacter"></div>
             <div class="raid-inventory">
-              <h3>快捷物資</h3>
+              <h3 id="raidInventoryHeading">快捷物資</h3>
+              <p id="raidInventoryHelp" class="raid-inventory-help" hidden></p>
               <div id="raidInventory"></div>
             </div>
           </aside>
