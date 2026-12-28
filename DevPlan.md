@@ -214,7 +214,6 @@ missing item detail
 should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
     need to design map
 some missing translation
-"put in save container" button and "use" button during raid not working
 cant skip loaction , stick on not having cards
 sort inventory
 no need to switch combat and looting

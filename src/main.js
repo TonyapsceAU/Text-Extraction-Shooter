@@ -1713,3 +1713,7 @@ window.addEventListener("keydown", (event) => {
   else if (key === "m" && state.phase === GamePhase.IN_RAID && !state.enemy) advanceBuilding();
   else if (key === "e" && state.phase === GamePhase.EXTRACTING) holdExtract();
 });
+setHideoutTab("loadout");
+setCharacterTab("loadout");
+setDeployTab("map");
+render();
