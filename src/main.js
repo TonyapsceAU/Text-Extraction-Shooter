@@ -619,10 +619,7 @@ function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
 }
 
 function restoreAtHideout() {
-  const missingHealth = TOTAL_BODY_HP - totalBodyHealth();
-  const missingHydration = 100 - state.hydration;
-  const missingEnergy = 100 - state.energy;
-  const treatmentCost = Math.ceil((missingHealth * 0.45 + missingHydration * 0.7 + missingEnergy * 0.4) * (1 - (state.facilities.medical ?? 0) * 0.12));
+  const { treatmentCost } = recoveryQuote();
   if (state.credits < treatmentCost) {
     log(`資金不足，治療與回補需要 $${treatmentCost}。`, "tag-warn");
     return;
@@ -1353,6 +1350,7 @@ function renderLoadout() {
   const weight = totalLoadoutWeight();
   character.replaceChildren();
   renderSkills();
+  renderRecoveryInfo();
   if (state.characterTab === "health") {
     renderHealthStats();
     return;
@@ -1447,6 +1445,34 @@ function renderSkills() {
     row.append(title, statusMetric("XP", skill.xp, 100));
     skillStats.append(row);
   });
+}
+
+function recoveryQuote() {
+  const missingHealth = TOTAL_BODY_HP - totalBodyHealth();
+  const missingHydration = 100 - state.hydration;
+  const missingEnergy = 100 - state.energy;
+  const treatmentCost = Math.ceil(
+    (missingHealth * 0.45 + missingHydration * 0.7 + missingEnergy * 0.4)
+    * (1 - (state.facilities.medical ?? 0) * 0.12)
+  );
+  return { missingHealth, missingHydration, missingEnergy, treatmentCost };
+}
+
+function renderRecoveryInfo() {
+  const { missingHealth, missingHydration, missingEnergy, treatmentCost } = recoveryQuote();
+  const needs = [];
+  if (missingHealth) needs.push(`傷勢 ${missingHealth} HP`);
+  if (missingHydration) needs.push(`水分 ${missingHydration}%`);
+  if (missingEnergy) needs.push(`能量 ${missingEnergy}%`);
+  if (state.conditions.length) needs.push(`異常狀態 ${state.conditions.join("、")}`);
+
+  const hint = document.querySelector("#recoveryHint");
+  hint.textContent = `治療所有部位、補滿水分與能量並清除異常狀態。${needs.length ? `目前待處理：${needs.join(" · ")}` : "目前無需治療或回補。"}`;
+  hint.classList.toggle("tag-warn", state.credits < treatmentCost);
+  if (state.credits < treatmentCost) {
+    hint.textContent += ` 資金不足，尚缺 $${treatmentCost - state.credits}。`;
+  }
+  document.querySelector("#recoveryPrice").textContent = `$${treatmentCost}`;
 }
 
 function renderStorage() {

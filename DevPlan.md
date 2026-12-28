@@ -221,8 +221,4 @@ enemies should have same health mechanic as player
 add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
 better storage ui/ stack or grid
-✅ Tactical Rig and Backpack inventory groups show the names of the equipped rig and bag.
-✅ Use the same Operator panel design in Hideout and IN_RAID.
-✅ Keep in-raid inventory as a separate panel directly below the Operator panel.
-need to hint the condition for "回補水分／能量・治療傷勢" ,tool time to show price
-inventory should be at the middle between character pannel and storage pannel when in hideout, only during inraid shoud be under character pannel
+✅ Recovery action explains what it treats and shows the current treatment cost at the right.
