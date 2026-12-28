@@ -10,7 +10,12 @@
       { "id": "service-corridor", "name": "維修通道", "buildingId": "container-row" },
       { "id": "depot-spawn", "name": "倉庫外圍", "buildingId": "depot" }
     ],
-    "exits": ["north-extraction"],
+    "exits": [
+      { "id": "north-extraction", "name": "北側撤離點", "buildingId": "gatehouse", "extractTurns": 2, "requirements": { "type": "none" } },
+      { "id": "yard-gate", "name": "貨場大門", "buildingId": "loading-bay", "extractTurns": 1, "requirements": { "type": "credits", "amount": 150 }, "rewardBonus": 120 },
+      { "id": "workshop-tunnel", "name": "工坊維修隧道", "buildingId": "workshop", "extractTurns": 1, "requirements": { "type": "key", "itemId": "keycard-yard" }, "rewardBonus": 180 },
+      { "id": "depot-generator", "name": "倉庫發電機升降台", "buildingId": "depot", "extractTurns": 1, "requirements": { "type": "generator" }, "rewardBonus": 240 }
+    ],
     "buildings": [
       { "id": "gatehouse", "name": "北側警衛亭", "type": "outdoor", "cover": 0.2, "noiseTransmission": 1, "connections": ["container-row"] },
       { "id": "container-row", "name": "貨櫃巷道", "type": "outdoor", "cover": 0.35, "noiseTransmission": 1, "connections": ["gatehouse", "workshop", "loading-bay"] },

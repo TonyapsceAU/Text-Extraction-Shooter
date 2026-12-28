@@ -8,7 +8,7 @@ export const GamePhase = Object.freeze({
 const transitions = {
   [GamePhase.HIDEOUT]: [GamePhase.IN_RAID],
   [GamePhase.IN_RAID]: [GamePhase.EXTRACTING, GamePhase.RAID_RESULT],
-  [GamePhase.EXTRACTING]: [GamePhase.RAID_RESULT],
+  [GamePhase.EXTRACTING]: [GamePhase.IN_RAID, GamePhase.RAID_RESULT],
   [GamePhase.RAID_RESULT]: [GamePhase.HIDEOUT]
 };
 

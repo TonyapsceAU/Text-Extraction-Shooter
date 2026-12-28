@@ -1,0 +1,22 @@
+[
+  {
+    "id": "first-contact",
+    "title": "第一次聯絡",
+    "npcId": "mara",
+    "branch": "main",
+    "stages": [
+      { "id": "intro", "title": "失聯的中繼站", "dialogue": "中繼站又亮起來了。去貨櫃場確認訊號來源，帶回一枚加密磁碟。", "objective": { "type": "extractItem", "itemId": "encrypted-disk", "count": 1 }, "next": "return-signal", "rewardCredits": 180, "reputation": 1 },
+      { "id": "return-signal", "title": "回傳座標", "dialogue": "訊號裡有一組座標。把它交給我，我會替你打開下一條安全路線。", "objective": { "type": "extractItem", "itemId": "keycard-yard", "count": 1 }, "next": null, "rewardCredits": 320, "reputation": 2 }
+    ]
+  },
+  {
+    "id": "medic-side-story",
+    "title": "醫療線：乾淨的水",
+    "npcId": "doc-chen",
+    "branch": "side",
+    "requiresQuest": "first-contact",
+    "stages": [
+      { "id": "water-run", "title": "水源樣本", "dialogue": "補給線被切斷了。帶一瓶未開封的水回來，我才能穩定診所的藥品。", "objective": { "type": "extractItem", "itemId": "water-bottle", "count": 1 }, "next": null, "rewardCredits": 150, "reputation": 1 }
+    ]
+  }
+]

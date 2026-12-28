@@ -24,7 +24,31 @@
           "additionalProperties": false
         }
       },
-      "exits": { "type": "array", "items": { "type": "string" } },
+      "exits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "buildingId", "extractTurns", "requirements"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "buildingId": { "type": "string" },
+            "extractTurns": { "type": "integer", "minimum": 1 },
+            "requirements": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": { "enum": ["none", "key", "credits", "generator"] },
+                "itemId": { "type": "string" },
+                "amount": { "type": "integer", "minimum": 0 }
+              },
+              "additionalProperties": false
+            },
+            "rewardBonus": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
       "buildings": {
         "type": "array",
         "minItems": 4,

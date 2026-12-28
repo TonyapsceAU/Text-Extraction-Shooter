@@ -5,8 +5,12 @@ import lootTables from "../data/lootTables.json";
 import enemyTemplates from "../data/enemies.json";
 import vendors from "../data/vendors.json";
 import tasks from "../data/tasks.json";
+import raidEvents from "../data/events.json";
+import npcs from "../data/npcs.json";
+import storyQuests from "../data/storyQuests.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
+import { createSeededRandom, normalizeSeed } from "./random.js";
 
 const saveManager = new SaveManager();
 const persisted = saveManager.load();
@@ -47,12 +51,20 @@ const state = {
   conditions: Array.isArray(persisted.conditions) ? persisted.conditions : [],
   vendorReputation: persisted.vendorReputation ?? {},
   missions: persisted.missions ?? {},
+  storyQuests: persisted.storyQuests ?? {},
+  npcReputation: persisted.npcReputation ?? {},
   facilities: { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) },
   skills: persisted.skills ?? {
     marksmanship: { level: 0, xp: 0 }, scavenging: { level: 0, xp: 0 }, endurance: { level: 0, xp: 0 }
   },
   market: persisted.market ?? {},
   selectedVendor: vendors[0]?.id ?? "quartermaster",
+  audioEnabled: persisted.audioEnabled ?? false,
+  seed: persisted.seed ?? 1,
+  currentExit: null,
+  generatorActive: false,
+  eventStates: [],
+  weather: null,
   phase: machine.phase,
   hideoutTab: "loadout",
   selectedStoryTab: "tasks",
@@ -73,6 +85,9 @@ const state = {
   searchedLootPoints: []
 };
 
+let raidRandom = createSeededRandom(state.seed);
+let audioContext = null;
+
 CONTAINER_CAPACITY.backpack += (state.facilities.storage ?? 0) * 2;
 
 function log(message, cls = "") {
@@ -89,7 +104,7 @@ function weightedLoot(tableId) {
   if (!table?.entries?.length) return null;
   const totalWeight = table.entries.reduce((sum, entry) => sum + entry.weight, 0);
   if (totalWeight <= 0) return null;
-  const roll = Math.random() * totalWeight;
+  const roll = random() * totalWeight;
   let cursor = 0;
   for (const entry of table.entries) {
     cursor += entry.weight;
@@ -103,7 +118,7 @@ function weightedLoot(tableId) {
 
 function spawnEnemy() {
   const heavy = enemyTemplates.find((enemy) => enemy.id === "heavy-sentry");
-  const template = heavy && (state.noise > 35 || state.phase === GamePhase.EXTRACTING) && Math.random() < 0.3 ? heavy : scavenger;
+  const template = heavy && (state.noise > 35 || state.phase === GamePhase.EXTRACTING) && random() < 0.3 ? heavy : scavenger;
   return {
     ...template,
     hp: template.maxHp,
@@ -150,8 +165,38 @@ function persistHideout() {
     missions: state.missions,
     facilities: state.facilities,
     skills: state.skills,
-    market: state.market
+    market: state.market,
+    storyQuests: state.storyQuests,
+    npcReputation: state.npcReputation,
+    audioEnabled: state.audioEnabled,
+    seed: state.seed
   });
+}
+
+function random() {
+  return raidRandom();
+}
+
+function playSound(kind = "click") {
+  if (!state.audioEnabled) return;
+  const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  audioContext ??= new AudioContextClass();
+  if (audioContext.state === "suspended") audioContext.resume();
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+  const frequencies = { shot: 95, alarm: 720, extract: 480, click: 280, loot: 520 };
+  oscillator.type = kind === "shot" ? "sawtooth" : "sine";
+  oscillator.frequency.setValueAtTime(frequencies[kind] ?? 280, now);
+  oscillator.frequency.exponentialRampToValueAtTime(kind === "shot" ? 42 : 180, now + 0.12);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.12, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "alarm" ? 0.32 : 0.16));
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + (kind === "alarm" ? 0.34 : 0.18));
 }
 
 function gainSkillXp(skillId, amount) {
@@ -255,6 +300,37 @@ function deliverTask(taskId) {
   render();
 }
 
+function beginStoryQuest(questId) {
+  const quest = storyQuests.find((entry) => entry.id === questId);
+  if (!quest || state.storyQuests[questId]?.accepted || state.storyQuests[questId]?.completed) return;
+  if (quest.requiresQuest && !state.storyQuests[quest.requiresQuest]?.completed) return;
+  state.storyQuests[questId] = { accepted: true, stageIndex: 0, completed: false };
+  const npc = npcs.find((entry) => entry.id === quest.npcId);
+  state.npcReputation[quest.npcId] ??= 0;
+  log(`${npc?.name ?? "NPC"}：「${npc?.greeting ?? ""}」`);
+  persistHideout();
+  render();
+}
+
+function completeStoryStage(questId) {
+  const quest = storyQuests.find((entry) => entry.id === questId);
+  const progress = state.storyQuests[questId];
+  const stage = quest?.stages[progress?.stageIndex ?? -1];
+  if (!quest || !progress?.accepted || progress.completed || !stage) return;
+  const count = state.stash.filter((item) => item.id === stage.objective.itemId).length;
+  if (count < stage.objective.count) return;
+  for (let i = 0; i < stage.objective.count; i += 1) state.stash.splice(state.stash.findIndex((item) => item.id === stage.objective.itemId), 1);
+  state.credits += stage.rewardCredits;
+  state.npcReputation[quest.npcId] = (state.npcReputation[quest.npcId] ?? 0) + stage.reputation;
+  progress.stageIndex += 1;
+  progress.completed = progress.stageIndex >= quest.stages.length;
+  const npc = npcs.find((entry) => entry.id === quest.npcId);
+  log(`${npc?.name ?? "NPC"}：「${stage.dialogue}」`, "tag-ok");
+  log(`劇情委託${progress.completed ? "完成" : "階段完成"}：${stage.title}。獲得 $${stage.rewardCredits}，${npc?.name ?? "NPC"} 好感度 +${stage.reputation}。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
 const FACILITY_DEFS = [
   { id: "medical", name: "醫療站", description: "降低回補治療費用，每級 12%。", costs: [350, 600, 900] },
   { id: "armory", name: "軍械庫／工作台", description: "每級提升射擊命中率 2%，並解鎖部分高階貨品。", costs: [400, 650, 950] },
@@ -341,10 +417,30 @@ function renderMissions() {
   });
   board.append(tabs);
   if (state.selectedStoryTab === "story") {
-    const note = document.createElement("p");
-    note.className = "map-caption";
-    note.textContent = "主線與 NPC 對話任務將於後續劇情階段開放；目前可承接並交付商人委託。";
-    board.append(note);
+    storyQuests.forEach((quest) => {
+      const npc = npcs.find((entry) => entry.id === quest.npcId);
+      const progress = state.storyQuests[quest.id];
+      const locked = Boolean(quest.requiresQuest && !state.storyQuests[quest.requiresQuest]?.completed);
+      const stage = quest.stages[progress?.stageIndex ?? 0];
+      const count = stage ? state.stash.filter((item) => item.id === stage.objective.itemId).length : 0;
+      const card = document.createElement("article");
+      card.className = "task-card npc-card";
+      card.append(textLine(`${npc?.name ?? "NPC"} · ${npc?.role ?? "人物"} · ${quest.branch === "main" ? "主線" : "支線"}`));
+      card.append(textLine(`${npc?.faction ?? "中立"}｜${npc?.profile ?? ""}`));
+      card.append(textLine(`好感度 ${state.npcReputation[quest.npcId] ?? 0} · ${npc?.greeting ?? ""}`));
+      card.append(textLine(`${quest.title}${progress?.completed ? " · 已完成" : progress?.accepted ? ` · ${stage?.title ?? "完成"}` : locked ? " · 尚未解鎖" : " · 可承接"}`));
+      if (progress?.accepted && !progress.completed && stage) {
+        const objectiveName = items.find((item) => item.id === stage.objective.itemId)?.name ?? stage.objective.itemId;
+        card.append(textLine(`對話：「${stage.dialogue}」`));
+        card.append(textLine(`目標 ${objectiveName} ×${stage.objective.count}（Stash ${Math.min(count, stage.objective.count)}/${stage.objective.count}）`));
+        card.append(makeButton(count >= stage.objective.count ? "交付並繼續" : "等待戰利品", () => completeStoryStage(quest.id), { disabled: count < stage.objective.count, className: "primary-button" }));
+      } else if (progress?.completed) {
+        card.append(textLine("任務鏈已完成。"));
+      } else {
+        card.append(makeButton(locked ? "完成前置主線以解鎖" : "與 NPC 對話／承接", () => beginStoryQuest(quest.id), { disabled: locked, className: "primary-button" }));
+      }
+      board.append(card);
+    });
     return;
   }
   tasks.forEach((task) => {
@@ -395,6 +491,13 @@ function equippedItem(slot) {
 
 function allRaidItems() {
   return [...state.raidRig, ...state.raidPocket, ...state.raidBag];
+}
+
+function getRaidContainer(container) {
+  if (["tacticalRig", "raidRig"].includes(container)) return state.raidRig;
+  if (["pocket", "raidPocket"].includes(container)) return state.raidPocket;
+  if (["safeBox", "safeContainer"].includes(container)) return state.safeBox;
+  return state.raidBag;
 }
 
 function raidInventoryCount() {
@@ -451,7 +554,7 @@ function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
     if (part) state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - 3);
     log("流血持續造成 3 點傷害。", "tag-danger");
   }
-  if (state.hydration === 0 && Math.random() < 0.12) addCondition("Pain");
+  if (state.hydration === 0 && random() < 0.12) addCondition("Pain");
   if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) finishRaid(false);
 }
 
@@ -518,6 +621,14 @@ function deploy() {
     return;
   }
   setPhase(GamePhase.IN_RAID);
+  const requestedSeed = document.querySelector("#raidSeed").value.trim();
+  state.seed = normalizeSeed(requestedSeed || window.crypto?.getRandomValues?.(new Uint32Array(1))[0] || Date.now());
+  raidRandom = createSeededRandom(state.seed);
+  document.querySelector("#raidSeed").value = String(state.seed);
+  state.currentExit = null;
+  state.generatorActive = false;
+  state.weather = null;
+  state.eventStates = raidEvents.map((event) => ({ ...event, triggered: false, resolved: false }));
   state.buildingIndex = 0;
   state.raidRig = state.tacticalRig.splice(0, CONTAINER_CAPACITY.tacticalRig);
   state.raidPocket = state.pocket.splice(0, CONTAINER_CAPACITY.pocket);
@@ -533,9 +644,11 @@ function deploy() {
   state.raidResult = null;
   state.extractTurnsLeft = 0;
   clearLog();
-  const spawn = map.spawnPoints[Math.floor(Math.random() * map.spawnPoints.length)];
+  const spawn = map.spawnPoints[Math.floor(random() * map.spawnPoints.length)];
   state.buildingIndex = Math.max(0, map.buildings.findIndex((building) => building.id === spawn.buildingId));
+  triggerEventsAtCurrentBuilding();
   log(`=== DEPLOY：${map.name} ===`, "tag-ok");
+  log(`Raid Seed：${state.seed}（輸入相同種子可重現此局隨機流程）。`);
   log(`出生位置：${spawn.name}（${currentBuilding().name}）。裝備確認完成，負重 ${totalLoadoutWeight().toFixed(1)} kg。`);
   persistHideout();
   render();
@@ -555,18 +668,18 @@ function enemyTurn() {
   }
   const cover = currentBuilding()?.cover ?? 0;
   const hitChance = Math.max(0.08, Math.min(0.85, state.enemy.accuracy + state.noise * 0.002 - cover * 0.35 - (state.inCover ? 0.28 : 0)));
-  if (Math.random() < hitChance) {
-    const part = BODY_PARTS[Math.floor(Math.random() * BODY_PARTS.length)];
+  if (random() < hitChance) {
+    const part = BODY_PARTS[Math.floor(random() * BODY_PARTS.length)];
     const armor = equippedItem("armorVest")?.armor ?? 0;
     const helmetArmor = equippedItem("helmet")?.armor ?? 0;
     const partArmor = part[0] === "head" ? helmetArmor : part[0] === "thorax" || part[0] === "stomach" ? armor : 0;
     const armorReduction = Math.min(0.7, partArmor / 100);
     const damage = Math.max(1, Math.round(state.enemy.damage * (1 - armorReduction) * (state.inCover ? 0.72 : 1)));
     state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - damage);
-    if (Math.random() < 0.18) addCondition("Bleeding");
-    if (Math.random() < 0.25) addCondition("Suppressed");
-    if ((part[0].endsWith("Arm") || part[0].endsWith("Leg")) && Math.random() < 0.12) addCondition("Fracture");
-    if (Math.random() < 0.3) addCondition("Pain");
+    if (random() < 0.18) addCondition("Bleeding");
+    if (random() < 0.25) addCondition("Suppressed");
+    if ((part[0].endsWith("Arm") || part[0].endsWith("Leg")) && random() < 0.12) addCondition("Fracture");
+    if (random() < 0.3) addCondition("Pain");
     log(`${state.enemy.name} 命中 ${part[1]}，造成 ${damage} 傷害${armorReduction ? "（護甲吸收部分傷害）" : ""}。`, "tag-danger");
   } else {
     log(`${state.enemy.name} 開火偏出，你躲在掩體後。`);
@@ -579,7 +692,9 @@ function finishRaid(extracted) {
   const carried = allRaidItems();
   const protectedItems = [...state.safeBox];
   if (extracted) {
-    const gained = carried.reduce((sum, item) => sum + (item.value ?? 0), 0);
+    const extractionBonus = state.currentExit?.rewardBonus ?? 0;
+    const gained = carried.reduce((sum, item) => sum + (item.value ?? 0), 0) + extractionBonus;
+    state.credits += extractionBonus;
     state.stash.push(...carried);
     state.raidResult = {
       extracted: true,
@@ -624,7 +739,8 @@ function fireShot(aimed) {
   const conditionPenalty = (state.conditions.includes("Suppressed") ? 0.12 : 0) + (state.conditions.includes("Pain") ? 0.06 : 0) + (state.conditions.includes("Fracture") ? 0.1 : 0);
   const skillBonus = (state.skills.marksmanship.level ?? 0) * 0.015 + (state.facilities.armory ?? 0) * 0.02;
   const chance = Math.max(0.1, Math.min(0.94, (aimed ? 0.84 : 0.68) + skillBonus + (equippedItem("primary")?.accuracyModifier ?? 0) + opticBonus - conditionPenalty - (state.enemy.state === "FLANKING" ? 0.1 : 0) - survivalPenalty));
-  if (Math.random() < chance) {
+  playSound("shot");
+  if (random() < chance) {
     const damage = (aimed ? 38 : 26) + (equippedItem("primary")?.damageBonus ?? 0);
     state.enemy.hp = Math.max(0, state.enemy.hp - damage);
     log(`你${aimed ? "瞄準點射" : "快速射擊"}命中 ${state.enemy.name}（-${damage} HP）。`, "tag-ok");
@@ -651,7 +767,7 @@ function lootRoom(pointId) {
     log("所有戰術容器皆已滿，請整理物品後再搜刮。", "tag-warn");
     return;
   }
-  if (point.requiresKey && !allRaidItems().some((item) => item.id === point.requiresKey) && !state.stash.some((item) => item.id === point.requiresKey)) {
+  if (point.requiresKey && !hasRaidKey(point.requiresKey) && !state.stash.some((item) => item.id === point.requiresKey)) {
     log(`需要鑰匙才能開啟：${point.name}。`, "tag-warn");
     return;
   }
@@ -661,12 +777,13 @@ function lootRoom(pointId) {
   addActionCost({ noise: 18 * Math.max(0.65, 1 - (state.skills.scavenging.level ?? 0) * 0.05), energy: 7, hydration: 4 });
   if (state.phase === GamePhase.RAID_RESULT) return;
   const item = weightedLoot(point.lootTable);
+  playSound("loot");
   gainSkillXp("scavenging", 4);
   const placed = item ? placeRaidItem(item) : false;
   log(`${point.name}搜刮完成：${item ? placed ? item.name : "容器已滿" : "沒有找到物資"}（噪音增加）。`);
   if (state.phase === GamePhase.RAID_RESULT) return;
   updateEnemyState();
-  if (Math.random() < Math.min(0.85, 0.2 + state.noise * 0.006)) {
+  if (random() < Math.min(0.85, 0.2 + state.noise * 0.006)) {
     state.enemy = spawnEnemy();
     state.raidMode = "combat";
     updateEnemyState();
@@ -679,17 +796,121 @@ function currentBuilding() {
   return map.buildings[state.buildingIndex];
 }
 
+function hasRaidKey(itemId) {
+  return [...allRaidItems(), ...state.safeBox].some((item) => item.id === itemId);
+}
+
+function triggerEventsAtCurrentBuilding() {
+  for (const event of state.eventStates.filter((entry) => entry.buildingId === currentBuilding().id && !entry.triggered)) {
+    event.triggered = true;
+    if (random() >= event.chance) {
+      event.resolved = true;
+      continue;
+    }
+    log(`動態事件：${event.title}。${event.description}`, "tag-warn");
+    if (event.type === "airdrop") {
+      state.raidLootPoints.push({ id: `event-${event.id}`, name: event.title, buildingId: event.buildingId, type: "supply-crate", lootTable: event.lootTable, searched: false, opened: false });
+      event.resolved = true;
+      playSound("alarm");
+    } else if (event.type === "power") {
+      state.generatorActive = false;
+    } else if (event.type === "weather") {
+      state.weather = "fog";
+      event.resolved = true;
+    } else if (event.type === "reinforcement") {
+      if (!state.enemy) state.enemy = spawnEnemy();
+      updateEnemyState();
+      event.resolved = true;
+      playSound("alarm");
+    }
+  }
+}
+
+function resolveDynamicEvent(eventId, choice) {
+  const event = state.eventStates.find((entry) => entry.id === eventId && entry.triggered && !entry.resolved);
+  if (!event) return;
+  if (event.type === "power") {
+    const cost = choice === "repair" ? 100 : 0;
+    if (state.credits < cost) {
+      log(`發電機維修需要 $${cost}。`, "tag-warn");
+      return;
+    }
+    if (choice === "repair") {
+      addActionCost({ noise: 8, energy: 8, hydration: 3 });
+      if (state.phase === GamePhase.RAID_RESULT) return;
+    }
+    state.credits -= cost;
+    state.generatorActive = true;
+    log(choice === "repair" ? `支付 $${cost} 修復發電機；備用電力已恢復。` : "你決定放棄修復發電機。", choice === "repair" ? "tag-ok" : "tag-warn");
+  } else if (event.type === "trap") {
+    if (choice === "disarm") {
+      addActionCost({ noise: 2, energy: 7, hydration: 2 });
+      if (state.phase === GamePhase.RAID_RESULT) return;
+      gainSkillXp("scavenging", 6);
+      log("絆線已安全拆除。", "tag-ok");
+    } else {
+      const part = BODY_PARTS[5 + Math.floor(random() * 2)];
+      const damage = 12 + Math.floor(random() * 9);
+      state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - damage);
+      log(`強行通過觸發陷阱，${part[1]}受到 ${damage} 點傷害。`, "tag-danger");
+      playSound("alarm");
+      if (state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
+        finishRaid(false);
+        return;
+      }
+    }
+  }
+  event.resolved = true;
+  render();
+}
+
+function activateGenerator() {
+  if (state.phase !== GamePhase.IN_RAID || currentBuilding().id !== "depot" || state.generatorActive) return;
+  if (state.credits < 100) {
+    log("啟動備用發電機需要 $100。", "tag-warn");
+    return;
+  }
+  addActionCost({ noise: 8, energy: 8, hydration: 3 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  state.credits -= 100;
+  state.generatorActive = true;
+  state.eventStates.filter((event) => event.type === "power" && event.triggered).forEach((event) => { event.resolved = true; });
+  log("備用發電機啟動，倉庫升降台撤離點已供電。", "tag-ok");
+  playSound("alarm");
+  if (state.enemy) enemyTurn();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
+}
+
+function canUseExit(exit) {
+  const requirement = exit.requirements ?? { type: "none" };
+  if (requirement.type === "key") return hasRaidKey(requirement.itemId);
+  if (requirement.type === "credits") return state.credits >= requirement.amount;
+  if (requirement.type === "generator") return state.generatorActive;
+  return true;
+}
+
+function selectExit(exitId) {
+  const exit = map.exits.find((entry) => entry.id === exitId && entry.buildingId === currentBuilding().id);
+  if (!exit || !canUseExit(exit) || state.enemy || state.phase !== GamePhase.IN_RAID) return;
+  const requirement = exit.requirements ?? { type: "none" };
+  if (requirement.type === "credits") state.credits -= requirement.amount;
+  state.currentExit = exit;
+  beginExtraction();
+}
+
 function advanceBuilding() {
-  const next = map.buildings[state.buildingIndex + 1];
+  const next = currentBuilding().connections
+    ?.map((id) => map.buildings.find((building) => building.id === id))
+    .find((building) => building && (!building.locked || hasRaidKey(building.keyRequired)));
   if (next) moveToBuilding(next.id);
-  else beginExtraction();
+  else log("沒有可通行的相鄰節點；查看地圖上的條件出口或門禁。", "tag-warn");
 }
 
 function moveToBuilding(buildingId) {
   if (state.enemy || state.phase !== GamePhase.IN_RAID) return;
   const target = map.buildings.find((building) => building.id === buildingId);
   if (!target || !currentBuilding().connections?.includes(target.id)) return;
-  if (target.locked && !allRaidItems().some((item) => item.id === target.keyRequired)) {
+  if (target.locked && !hasRaidKey(target.keyRequired)) {
     log(`${target.name}門禁上鎖，需要鑰匙卡：${target.keyRequired}。`, "tag-warn");
     return;
   }
@@ -699,7 +920,7 @@ function moveToBuilding(buildingId) {
   gainSkillXp("endurance", 2);
   state.inCover = false;
   log(`移動至 ${target.name}（節點 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
-  if (Math.random() < Math.min(0.75, 0.18 + state.noise * 0.006)) {
+  if (random() < Math.min(0.75, 0.18 + state.noise * 0.006)) {
     state.enemy = spawnEnemy();
     updateEnemyState();
     log(`${state.enemy.name} 注意到你的動靜！`, "tag-warn");
@@ -709,21 +930,16 @@ function moveToBuilding(buildingId) {
 
 function beginExtraction() {
   setPhase(GamePhase.EXTRACTING);
-  state.extractTurnsLeft = map.extractTurns;
-  const exit = map.exits[Math.floor(Math.random() * map.exits.length)];
-  log(`抵達撤離點：${exit}！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
-  if (Math.random() < 0.55) {
+  const exit = state.currentExit ?? map.exits.find((entry) => entry.requirements.type === "none") ?? map.exits[0];
+  state.currentExit = exit;
+  state.extractTurnsLeft = exit.extractTurns;
+  log(`抵達撤離點：${exit.name}！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
+  playSound("extract");
+  if (random() < 0.55) {
     state.enemy = spawnEnemy();
     updateEnemyState();
     log(`撤離點遭到 ${state.enemy.name} 伏擊！`, "tag-danger");
   }
-  render();
-}
-
-function toggleRaidMode() {
-  if (state.enemy) return;
-  state.raidMode = state.raidMode === "combat" ? "looting" : "combat";
-  log(state.raidMode === "looting" ? "切換至搜刮模式：檢查當前容器與敵人遺留物資。" : "切換至交戰模式：武器就緒。");
   render();
 }
 
@@ -750,18 +966,29 @@ function suppressEnemy() {
 }
 
 function tacticalRetreat() {
-  if (state.phase !== GamePhase.IN_RAID || state.buildingIndex === 0) return;
-  const previous = map.buildings[state.buildingIndex - 1];
-  if (!currentBuilding().connections?.includes(previous.id)) return;
-  if (previous.locked && !allRaidItems().some((item) => item.id === previous.keyRequired)) {
-    log(`${previous.name}門禁上鎖，無法撤退進入；需要鑰匙卡：${previous.keyRequired}。`, "tag-warn");
+  if (![GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase) || !state.enemy) return;
+  const wasExtracting = state.phase === GamePhase.EXTRACTING;
+  const previous = currentBuilding().connections
+    ?.map((id) => map.buildings.find((building) => building.id === id))
+    .filter((building) => building && (!building.locked || hasRaidKey(building.keyRequired)))
+    .sort((a, b) => map.buildings.indexOf(a) - map.buildings.indexOf(b))[0];
+  if (!previous) {
+    log("沒有可撤離的相鄰路線。", "tag-warn");
     return;
   }
   addActionCost({ noise: 10, energy: 16, hydration: 6 });
   if (state.phase === GamePhase.RAID_RESULT) return;
-  state.buildingIndex -= 1;
-  log(`戰術撤退至 ${previous.name}。`, "tag-warn");
-  if (state.enemy) enemyTurn();
+  state.enemy = null;
+  if (wasExtracting) {
+    if (state.currentExit?.requirements?.type === "credits") state.credits += state.currentExit.requirements.amount;
+    state.currentExit = null;
+    state.extractTurnsLeft = 0;
+    setPhase(GamePhase.IN_RAID);
+  }
+  state.buildingIndex = map.buildings.indexOf(previous);
+  state.inCover = false;
+  log(`你脫離交火並離開 ${wasExtracting ? state.currentExit?.name ?? "撤離區" : "交火地點"}，撤至 ${previous.name}。`, "tag-warn");
+  playSound("alarm");
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
@@ -814,6 +1041,7 @@ function useBandage(index) {
   if (!item || (!item.heal && !item.hydrationRestore && !item.energyRestore)) return;
   if (item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding")) return;
   const [used] = bag.splice(itemIndex, 1);
+  playSound("loot");
   if (used.heal) {
     const injured = BODY_PARTS.filter(([id]) => state.bodyHealth[id] < BODY_PARTS.find((part) => part[0] === id)[2]);
     let remaining = used.heal;
@@ -957,6 +1185,11 @@ async function importSave(file) {
     state.missions = imported.missions;
     state.skills = imported.skills;
     state.market = imported.market ?? {};
+    state.storyQuests = imported.storyQuests;
+    state.npcReputation = imported.npcReputation;
+    state.audioEnabled = imported.audioEnabled;
+    state.seed = normalizeSeed(imported.seed);
+    raidRandom = createSeededRandom(state.seed);
     state.selectedVendor = vendors[0]?.id ?? state.selectedVendor;
     machine.reset(GamePhase.HIDEOUT);
     state.phase = machine.phase;
@@ -1149,14 +1382,17 @@ function renderDeploy() {
   map.exits.forEach((exit) => {
     const row = document.createElement("div");
     row.className = "route-row exit-row";
-    row.innerHTML = "<span>⚑ 撤離點</span><strong></strong>";
-    row.querySelector("strong").textContent = exit;
+    row.innerHTML = "<span>⚑ 條件撤離</span><strong></strong>";
+    const requirement = exit.requirements?.type === "key" ? `鑰匙 ${items.find((item) => item.id === exit.requirements.itemId)?.name ?? exit.requirements.itemId}`
+      : exit.requirements?.type === "credits" ? `$${exit.requirements.amount}`
+        : exit.requirements?.type === "generator" ? "需修復發電機" : "無條件";
+    row.querySelector("strong").textContent = `${exit.name} · ${requirement}`;
     routeList.append(row);
   });
   route.append(routeTitle, routeInfo, routeList);
   const summary = document.createElement("section");
   summary.className = "map-card";
-  summary.innerHTML = `<h3>Mission Intel</h3><p class="map-caption">依序穿越 ${map.buildings.length} 個建築節點。最後抵達撤離點後，守住倒數即可帶回未上鎖物品。</p><div class="exit-marker">撤離倒數：${map.extractTurns} 回合</div>`;
+  summary.innerHTML = `<h3>Mission Intel</h3><p class="map-caption">沿連線自由選擇路線，注意鑰匙門禁。撤離點分散在不同建築，完成條件後可就地呼叫撤離。</p><div class="exit-marker">出口倒數：${Math.min(...map.exits.map((exit) => exit.extractTurns))}–${Math.max(...map.exits.map((exit) => exit.extractTurns))} 回合</div>`;
   content.append(route, summary);
   mapPreview.append(content);
 
@@ -1175,7 +1411,7 @@ function renderDeploy() {
     ["背包", `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} 格`],
     ["安全箱", `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} 格（陣亡保留）`],
     ["預計噪音基線", `${map.baseNoise}`],
-    ["撤離倒數", `${map.extractTurns} 回合`]
+    ["Raid Seed", document.querySelector("#raidSeed").value || "部署時自動產生"]
   ];
   lines.forEach(([label, value]) => {
     const row = document.createElement("li");
@@ -1211,16 +1447,39 @@ function renderRaidMap() {
     node.innerHTML = `<span class="node-marker"></span><span><strong></strong>${building.type === "indoor" ? "室內" : "戶外"} · 掩體 ${Math.round((building.cover ?? 0) * 100)}%${lootStatus}</span>`;
     node.querySelector("strong").textContent = `${index + 1}. ${building.name}`;
     if (state.phase === GamePhase.IN_RAID && currentBuilding().connections?.includes(building.id) && !state.enemy) {
-      node.append(makeButton(building.locked && !allRaidItems().some((item) => item.id === building.keyRequired) ? "需鑰匙" : "移動", () => moveToBuilding(building.id), {
-        disabled: building.locked && !allRaidItems().some((item) => item.id === building.keyRequired)
+      node.append(makeButton(building.locked && !hasRaidKey(building.keyRequired) ? "需鑰匙" : "移動", () => moveToBuilding(building.id), {
+        disabled: building.locked && !hasRaidKey(building.keyRequired)
       }));
     }
     list.append(node);
   });
   const exit = document.createElement("div");
   exit.className = "exit-marker";
-  exit.textContent = `撤離點：${map.exits.join(" / ")} · ${state.phase === GamePhase.EXTRACTING ? `倒數 ${state.extractTurnsLeft} 回合` : "路線終點"}`;
+  exit.textContent = `撤離點：${state.currentExit?.name ?? map.exits.map((entry) => entry.name).join(" / ")} · ${state.phase === GamePhase.EXTRACTING ? `倒數 ${state.extractTurnsLeft} 回合` : "滿足條件後可撤離"}`;
   container.append(list, exit);
+  if (state.phase === GamePhase.IN_RAID) {
+    if (currentBuilding().id === "depot") {
+      container.append(makeButton(state.generatorActive ? "備用發電機已啟動" : "啟動備用發電機 $100", activateGenerator, { disabled: state.generatorActive || Boolean(state.enemy) || state.credits < 100 }));
+    }
+    map.exits.filter((entry) => entry.buildingId === currentBuilding().id).forEach((entry) => {
+      const requirement = entry.requirements?.type === "key" ? `需要 ${items.find((item) => item.id === entry.requirements.itemId)?.name ?? "鑰匙"}`
+        : entry.requirements?.type === "credits" ? `支付 $${entry.requirements.amount}`
+          : entry.requirements?.type === "generator" ? (state.generatorActive ? "發電機已啟動" : "需要啟動發電機") : "無額外條件";
+      container.append(makeButton(`撤離：${entry.name} · ${requirement}`, () => selectExit(entry.id), { disabled: Boolean(state.enemy) || !canUseExit(entry), className: "primary-button" }));
+    });
+    state.eventStates.filter((event) => event.buildingId === currentBuilding().id && event.triggered && !event.resolved).forEach((event) => {
+      const card = document.createElement("div");
+      card.className = "dynamic-event-card";
+      card.append(textLine(`${event.title}：${event.description}`));
+      if (event.type === "power") card.append(makeButton("支付 $100 修復發電機", () => resolveDynamicEvent(event.id, "repair"), { disabled: state.credits < 100 }));
+      if (event.type === "trap") {
+        card.append(makeButton("拆除陷阱", () => resolveDynamicEvent(event.id, "disarm")));
+        card.append(makeButton("冒險強行通過", () => resolveDynamicEvent(event.id, "force")));
+      }
+      card.querySelectorAll("button").forEach((button) => { button.disabled = Boolean(state.enemy); });
+      container.append(card);
+    });
+  }
 }
 
 function renderRaidInventory() {
@@ -1272,39 +1531,28 @@ function renderRaid() {
 function renderRaidActions() {
   const actions = document.querySelector("#actions");
   actions.replaceChildren();
-  if (state.phase === GamePhase.IN_RAID) actions.append(makeButton(state.raidMode === "combat" ? "模式：Combat" : "模式：Looting", toggleRaidMode));
   if (state.phase === GamePhase.IN_RAID) {
-    if (state.raidMode === "combat") {
-      if (state.enemy) {
-        actions.append(makeButton("快速射擊", () => fireShot(false), { className: "primary-button" }));
-        actions.append(makeButton("瞄準點射", () => fireShot(true)));
-        actions.append(makeButton("壓制射擊", suppressEnemy));
-        actions.append(makeButton(state.inCover ? "離開掩體" : "尋找掩體", () => {
-          state.inCover = !state.inCover;
-          if (state.inCover) takeCover();
-          else render();
-        }));
-        actions.append(makeButton("戰術撤退", tacticalRetreat, { disabled: state.buildingIndex === 0 }));
-      } else {
-        actions.append(makeButton("前往下一節點", advanceBuilding, { className: "primary-button" }));
-      }
-    } else {
-      const points = state.raidLootPoints.filter((point) => point.buildingId === currentBuilding().id && !point.searched);
-      points.forEach((point) => actions.append(makeButton(`搜刮：${point.name}`, () => lootRoom(point.id), {
-        disabled: raidInventoryCount() >= totalRaidCapacity() || (point.requiresKey && !allRaidItems().some((item) => item.id === point.requiresKey)),
-        className: "primary-button"
-      })));
-      if (state.deadEnemyInventory.length) actions.append(makeButton(`搜刮敵人遺留物 (${state.deadEnemyInventory.length})`, () => lootDeadEnemy(0)));
-      if (!points.length && !state.deadEnemyInventory.length) actions.append(makeButton("沒有可搜刮物資", () => {}, { disabled: true }));
-      if (!state.enemy) actions.append(makeButton("恢復交戰模式", toggleRaidMode));
+    if (state.enemy) {
+      actions.append(makeButton("快速射擊 [1]", () => fireShot(false), { className: "primary-button" }));
+      actions.append(makeButton("瞄準點射 [2]", () => fireShot(true)));
+      actions.append(makeButton("壓制射擊 [3]", suppressEnemy));
+      actions.append(makeButton(state.inCover ? "已在掩體" : "尋找掩體 [4]", takeCover, { disabled: state.inCover }));
+      actions.append(makeButton("戰術撤退 [R]", tacticalRetreat));
     }
+    const points = state.raidLootPoints.filter((point) => point.buildingId === currentBuilding().id && !point.searched);
+    points.forEach((point) => actions.append(makeButton(`搜刮：${point.name} [L]`, () => lootRoom(point.id), {
+      disabled: Boolean(state.enemy) || raidInventoryCount() >= totalRaidCapacity() || (point.requiresKey && !hasRaidKey(point.requiresKey)),
+      className: "primary-button"
+    })));
+    if (state.deadEnemyInventory.length) state.deadEnemyInventory.forEach((item, index) => actions.append(makeButton(`搜屍：${item.name}`, () => lootDeadEnemy(index), { disabled: Boolean(state.enemy) || raidInventoryCount() >= totalRaidCapacity() })));
+    if (!state.enemy) actions.append(makeButton("移動至相鄰節點 [M]", advanceBuilding));
   } else if (state.phase === GamePhase.EXTRACTING) {
     if (state.enemy) {
-      actions.append(makeButton("瞄準點射", () => fireShot(true), { className: "primary-button" }));
-      actions.append(makeButton("壓制射擊", suppressEnemy));
-      actions.append(makeButton(state.inCover ? "離開掩體" : "尋找掩體", takeCover));
+      actions.append(makeButton("瞄準點射 [2]", () => fireShot(true), { className: "primary-button" }));
+      actions.append(makeButton("壓制射擊 [3]", suppressEnemy));
+      actions.append(makeButton("戰術撤退 [R]", tacticalRetreat));
     }
-    actions.append(makeButton("固守撤離倒數", holdExtract, { className: "primary-button" }));
+    actions.append(makeButton(`固守撤離倒數 [E] · ${state.extractTurnsLeft}`, holdExtract, { className: "primary-button" }));
   }
 }
 
@@ -1339,6 +1587,8 @@ function renderResult() {
 
 function render() {
   document.querySelector("#hud").innerHTML = `<span>階段 <strong>${state.phase}</strong></span><span>Funds <strong>$${state.credits}</strong></span>`;
+  document.querySelector("#toggleAudio").textContent = `音效：${state.audioEnabled ? "開啟" : "關閉"}`;
+  document.querySelector("#toggleAudio").setAttribute("aria-pressed", String(state.audioEnabled));
   document.querySelector("#hideoutView").hidden = state.phase !== GamePhase.HIDEOUT;
   document.querySelector("#raidView").hidden = state.phase !== GamePhase.IN_RAID && state.phase !== GamePhase.EXTRACTING;
   document.querySelector("#resultView").hidden = state.phase !== GamePhase.RAID_RESULT;
@@ -1363,7 +1613,12 @@ function metricGrid(metrics) {
 
 function statusMetric(label, current, max) {
   const wrapper = document.createElement("div");
-  wrapper.className = "status-metric";
+  const metricType = label.toLowerCase().includes("hp") || label === "Head" || label === "Thorax" || label.includes("Arm") || label.includes("Leg") || label === "Stomach"
+    ? "health"
+    : label.toLowerCase().includes("hydration") ? "hydration"
+      : label.toLowerCase().includes("energy") || label === "XP" ? "energy"
+        : label.toLowerCase().includes("noise") ? "noise" : "default";
+  wrapper.className = `status-metric status-${metricType}`;
   const copy = document.createElement("div");
   copy.className = "status-copy";
   copy.innerHTML = "<span></span><strong></strong>";
@@ -1417,9 +1672,36 @@ document.querySelectorAll("[data-character-tab]").forEach((button) => {
   button.addEventListener("click", () => setCharacterTab(button.dataset.characterTab));
 });
 document.querySelector("#restoreCharacter").addEventListener("click", restoreAtHideout);
+document.querySelector("#toggleAudio").addEventListener("click", () => {
+  state.audioEnabled = !state.audioEnabled;
+  persistHideout();
+  if (state.audioEnabled) playSound("click");
+  render();
+});
 document.querySelector("#backToHideout").addEventListener("click", returnToHideout);
 document.querySelector("#exportSave").addEventListener("click", downloadSave);
 document.querySelector("#importSave").addEventListener("click", () => document.querySelector("#importFile").click());
 document.querySelector("#importFile").addEventListener("change", (event) => importSave(event.target.files[0]));
+
+window.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  const key = event.key.toLowerCase();
+  if (state.phase === GamePhase.HIDEOUT) {
+    const tabs = { "1": "loadout", "2": "shops", "3": "missions", "4": "facilities", "5": "deploy" };
+    if (tabs[key]) setHideoutTab(tabs[key]);
+    return;
+  }
+  if (![GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) return;
+  const currentPoint = state.raidLootPoints.find((point) => point.buildingId === currentBuilding().id && !point.searched);
+  if (key === "1" && state.enemy) fireShot(false);
+  else if (key === "2" && state.enemy) fireShot(true);
+  else if (key === "3" && state.enemy) suppressEnemy();
+  else if (key === "4" && state.enemy && !state.inCover) takeCover();
+  else if (key === "r" && state.enemy) tacticalRetreat();
+  else if (key === "l" && !state.enemy && currentPoint) lootRoom(currentPoint.id);
+  else if (key === "l" && !state.enemy && state.deadEnemyInventory.length) lootDeadEnemy(0);
+  else if (key === "m" && state.phase === GamePhase.IN_RAID && !state.enemy) advanceBuilding();
+  else if (key === "e" && state.phase === GamePhase.EXTRACTING) holdExtract();
+});
 
 render();

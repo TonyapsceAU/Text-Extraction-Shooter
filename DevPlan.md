@@ -26,17 +26,17 @@
   - buttons：分頁切換（Loadout / Shops / Missions / Deploy）、一鍵回補／治療、部署進場
 
 - IN_RAID
-  - shared-layout（固定骨架，依當前回合狀態切換 `combat` 或 `looting` 模式）: left-map + middle-action log + right-character
+  - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character
     - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
     - action-log：戰鬥／搜刮／噪音／事件紀錄
     - character：HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
-  - modes
+  - actions
     - combat：交火選項（快速射擊、瞄準點射、壓制、掩體切換、撤退）
     - looting：搜刮容器／屍體、檢視掉落、轉移至 Rig/Backpack/Safe Container
   - gun-mod（戰場快拆／Field Mod）：replace `map` with `gun-mod` when click mod button on gun item （保留 `middle-action log` 與 `right-character` 不動）
     - field-accessible slots：僅顯示徒手可拆裝槽位（槍口消音器、瞄具、彈匣、戰術手電/雷射），鎖定需要工具的內部零件（槍管、機匣、槍托等）
     - quick-actions：裝上／卸下消音器、切換瞄具倍率/紅點、更換彈匣類型（穿甲彈/普通彈）
-    - warning-banner：戰場改裝會消耗 AP／回合 並產生輕微 Noise；交火中（`combat` 模式）通常限制或高風險執行
+    - warning-banner：戰場改裝會消耗 AP／回合 並產生輕微 Noise；交火中通常限制或高風險執行
     - buttons：`Back to Map`、`Strip Accessible Parts`
   - buttons：移動、搜刮、開火／掩體、使用消耗品、啟動撤離
 
@@ -176,12 +176,12 @@
 ### Phase 4：動態事件、劇情線與打磨（Content & Polish）
 * 目標：拉高重玩價值，並優化純文字介面的操作流暢度。
 * 實作項目：
-  * `maps / events` 與條件撤離：加入空投、跳閘、增援、陷阱、天氣，以及需要發電機／鑰匙／金錢的條件型撤離點
-  * `missions / story-quests` 與 `story-lines`：加入 NPC 檔案、好感度互動、對話節點與主／支線任務鏈
+  * ✅ `maps / events` 與條件撤離：加入空投、跳閘、增援、陷阱、天氣，以及需要發電機／鑰匙／金錢的條件型撤離點
+  * ✅ `missions / story-quests` 與 `story-lines`：加入 NPC 檔案、好感度互動、對話節點與主／支線任務鏈
   * UI/UX 與平衡：
-    * 鍵盤快捷鍵（快速切換模式、選取動作）
-    * Seeded RNG 數值驗證（調整掉落率、物價與 7 部位傷害平衡）
-    * 可選配 Web Audio API 輕量音效回饋（槍聲、換彈、警報、撤離倒數）
+    * ✅ 鍵盤快捷鍵（選取動作；戰鬥／搜刮不需切換模式）
+    * ✅ Seeded RNG 數值驗證（掉落率、物價與 7 部位傷害平衡檢查）
+    * ✅ 可選配 Web Audio API 輕量音效回饋
 
 
 # bug
@@ -200,3 +200,4 @@ cant skip loaction , stick on not having cards
 sort inventory
 no need to switch combat and looting
 tacktical retrat shold just leav the location
+enemies should have same health mechanic as player

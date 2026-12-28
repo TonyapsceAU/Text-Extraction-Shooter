@@ -1,5 +1,5 @@
 export const SAVE_KEY = "dead_drop_save";
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function createDefaultSave() {
   return {
@@ -25,7 +25,11 @@ export function createDefaultSave() {
       marksmanship: { level: 0, xp: 0 },
       scavenging: { level: 0, xp: 0 },
       endurance: { level: 0, xp: 0 }
-    }
+    },
+    storyQuests: {},
+    npcReputation: {},
+    audioEnabled: false,
+    seed: 1
   };
 }
 
@@ -77,7 +81,11 @@ export class SaveManager {
         marksmanship: { ...defaults.skills.marksmanship, ...(save.skills?.marksmanship ?? {}) },
         scavenging: { ...defaults.skills.scavenging, ...(save.skills?.scavenging ?? {}) },
         endurance: { ...defaults.skills.endurance, ...(save.skills?.endurance ?? {}) }
-      }
+      },
+      storyQuests: save.storyQuests && typeof save.storyQuests === "object" ? save.storyQuests : {},
+      npcReputation: save.npcReputation && typeof save.npcReputation === "object" ? save.npcReputation : {},
+      audioEnabled: Boolean(save.audioEnabled),
+      seed: Number.isFinite(save.seed) ? (Math.trunc(save.seed) >>> 0) || 1 : 1
     };
 
     // v1 used a keyless localStorage payload and no save version.

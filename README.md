@@ -16,10 +16,13 @@
 - 三名商人、依供需／聲望／設施變動的買賣價格、倉庫以物易物與商人委託
 - 委託交付獎勵與聲望解鎖、醫療站／軍械庫／倉庫擴容／情報中心升級
 - 射擊、搜刮匿蹤、負重耐力技能成長，藏身處醫療服務費用與升級折扣
+- 空投、跳電、增援、陷阱與濃霧動態事件；含鑰匙、資金與發電機條件撤離
+- NPC 人物檔案、好感度、主線／支線對話任務鏈與交付獎勵
+- 可輸入並重播的 Raid Seed、鍵盤快捷操作、可選 Web Audio 音效
 - `localStorage` 存檔、版本遷移、JSON 匯入／匯出
 - JSON 遊戲資料與對應 JSON Schema
 
-後續可擴充項目包括武器改裝工作台、動態事件與完整任務劇情。
+後續可擴充項目包括武器改裝工作台、更多地圖與事件、分支對話及音效素材。
 
 ## 開發
 
@@ -44,5 +47,6 @@ npm run build
 - `src/styles.css`：介面樣式
 - `data/`：物品、敵人、地圖、掉落表與商人等遊戲資料
 - `schemas/`：`data/` 中 JSON 資料的格式定義（JSON Schema）
+- `scripts/validateBalance.js`：Seeded RNG、掉落分布、七部位傷害與 Phase 4 資料參照檢查
 - `index.html`、`vite.config.js`、`package.json`：Vite 應用程式入口與建置設定
 - `.github/workflows/deploy.yml`：GitHub Pages 自動部署

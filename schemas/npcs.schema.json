@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NPC Profiles",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "role", "faction", "profile", "greeting"],
+    "properties": {
+      "id": { "type": "string" },
+      "name": { "type": "string" },
+      "role": { "type": "string" },
+      "faction": { "type": "string" },
+      "profile": { "type": "string" },
+      "greeting": { "type": "string" }
+    },
+    "additionalProperties": false
+  }
+}

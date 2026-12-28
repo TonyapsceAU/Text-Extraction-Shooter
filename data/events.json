@@ -1,0 +1,7 @@
+[
+  { "id": "supply-drop", "type": "airdrop", "title": "補給空投", "description": "一個未標記補給箱墜落在貨櫃巷道。", "buildingId": "container-row", "lootTable": "container_valuable", "chance": 0.18 },
+  { "id": "power-cut", "type": "power", "title": "跳閘事故", "description": "區域電力中斷；情報中心標記了備用發電機位置。", "buildingId": "depot", "chance": 0.2 },
+  { "id": "reinforcements", "type": "reinforcement", "title": "敵方增援", "description": "無線電收到增援呼叫，巡邏隊正在靠近。", "buildingId": "loading-bay", "chance": 0.18 },
+  { "id": "tripwire", "type": "trap", "title": "絆線陷阱", "description": "狹道內發現簡易絆線，可嘗試拆除或繞開。", "buildingId": "workshop", "chance": 0.16 },
+  { "id": "fog-bank", "type": "weather", "title": "濃霧湧入", "description": "能見度下降，敵人較難命中，但移動更危險。", "buildingId": "gatehouse", "chance": 0.18 }
+]

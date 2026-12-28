@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Raid Events",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "type", "title", "description", "buildingId", "chance"],
+    "properties": {
+      "id": { "type": "string" },
+      "type": { "enum": ["airdrop", "power", "reinforcement", "trap", "weather"] },
+      "title": { "type": "string" },
+      "description": { "type": "string" },
+      "buildingId": { "type": "string" },
+      "lootTable": { "type": "string" },
+      "chance": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "additionalProperties": false
+  }
+}

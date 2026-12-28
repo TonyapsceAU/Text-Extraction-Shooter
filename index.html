@@ -18,6 +18,7 @@
         <summary aria-label="選單">···</summary>
         <div class="menu-popover">
           <button id="exportSave">匯出存檔</button>
+          <button id="toggleAudio">音效：關閉</button>
           <button id="importSave">匯入存檔</button>
           <input id="importFile" type="file" accept="application/json" hidden />
         </div>
@@ -67,7 +68,7 @@
           </div>
         </section>
         <section id="missionsTab" class="hideout-tab" hidden>
-          <div class="panel deploy-panel"><div class="panel-heading"><div><span class="eyebrow">CONTRACTS</span><h2>商人委託</h2></div></div><div id="missionBoard"></div></div>
+          <div class="panel deploy-panel"><div class="panel-heading"><div><span class="eyebrow">CONTRACTS / STORY</span><h2>委託與人物</h2></div></div><div id="missionBoard"></div></div>
         </section>
         <section id="facilitiesTab" class="hideout-tab" hidden>
           <div class="panel deploy-panel"><div class="panel-heading"><div><span class="eyebrow">SAFE HOUSE DEVELOPMENT</span><h2>藏身處設施</h2></div></div><div id="facilityBoard"></div></div>
@@ -75,6 +76,7 @@
         <section id="deployTab" class="hideout-tab" hidden>
           <div class="panel deploy-panel">
             <div class="panel-heading"><div><span class="eyebrow">MISSION SETUP</span><h2>部署準備</h2></div></div>
+            <label class="seed-field">Raid Seed <input id="raidSeed" type="text" inputmode="numeric" autocomplete="off" placeholder="輸入種子以重現戰局" /></label>
             <div class="tabs sub-tabs" role="tablist" aria-label="部署準備分頁">
               <button class="tab-button active" data-deploy-tab="map" role="tab">Map</button>
               <button class="tab-button" data-deploy-tab="preflight" role="tab">Preflight</button>
@@ -100,6 +102,7 @@
             <div class="location-card"><span class="location-icon">⌖</span><div><small>目前位置</small><strong id="locationView"></strong></div></div>
             <div class="log" id="log" aria-live="polite"></div>
             <div class="actions" id="actions"></div>
+            <p class="hotkey-help">快捷鍵：1 快射 · 2 瞄準 · 3 壓制 · 4 掩體 · R 撤退 · L 搜刮 · M 移動 · E 撤離</p>
           </section>
           <aside class="panel column-panel" id="right-character">
             <div class="panel-heading"><div><span class="eyebrow">OPERATOR STATUS</span><h2>角色狀態</h2></div><span class="panel-mark">03</span></div>
