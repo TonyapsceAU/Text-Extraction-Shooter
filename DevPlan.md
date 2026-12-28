@@ -1,159 +1,196 @@
+# UI Spec
+- HIDEOUT : loadout / shops / missons / deploy
+  - loadout : left-character + middel-inventory + right-storage
+    - character（切換檢視：Loadout 或 Health + Stats）
+      - stats：總生命值（Total HP）、總重量（Total Weight）、水分（Hydration）、能量（Energy）
+      - loadout：耳機（Earpiece）、頭盔（Helmet）、面罩（Face Cover）、護目鏡（Eyewear）、防彈背心（Armor Vest）、主武器（Sling / Back）、手槍（Holster）、近戰（Melee）
+      - health：Head、Thorax、Stomach、Left Arm、Right Arm、Left Leg、Right Leg
+    - inventory：Tactical Rig、Pocket、Backpack、Safe Container（安全箱）
+    - storage：倉庫（Stash）轉移、堆疊、篩選、快速裝備／卸下
+  - shops : left-venders shop + middle-trade + right-stogae
+    - vendors：買入（Buy）、出售（Sell）、以物易物（Trade／Barter）、商人委託（Tasks）
+    - storage-bridge：僅供賣出或將戰利品轉入 Stash（實際整理仍以 `loadout/storage` 為單一來源）
+  - missions : task / story-quests
+    - tasks：進行中委託、進度追蹤、獎勵預覽、交付按鈕
+    - story-quests：NPC 對話節點、主線／支線狀態、解鎖條件
+    - buttons：分頁切換 (task / story-quests)
+  - deploy : map / preflight
+    - map：地圖選擇、風險階級、撤離點條件、出生點預覽
+    - preflight：建議裝備、保險箱規則、預計噪音基線、部署確認按鈕
+    - buttons：分頁切換 (map / preflight)
+  - gun-mod（改裝工作台／檢視）：cover`character` with `gun-mod`when click mod button on gun item（與 `middle-inventory`、`right-storage` 並排，直接拖入或點選配件裝卸）
+    - weapon-header：當前選中武器、口徑、耐久度、整體功能狀態（`Operable` / `Missing Vital Part`）
+    - attachment-slots：槍管／槍口（Muzzle）、護木／導軌（Handguard / Rail）、光學瞄具（Optic）、戰術配件（Tactical：雷射/手電）、彈匣（Magazine）、槍托（Stock）、握把（Grip）、機匣／內部（Receiver / Core）
+    - stats-preview：對比改裝前後數值（`Accuracy`、`Recoil`、`Ergonomics`、`Noise`、`Weight`、`Effective Range`）
+    - buttons：`Back to Character`、一鍵卸下所有配件（Strip Parts）、儲存預設（Save Preset，解鎖工作台後開放）
+  - buttons：分頁切換（Loadout / Shops / Missions / Deploy）、一鍵回補／治療、部署進場
 
-# ui
-    - HIDEOUT : loadout / shops / missons / deploy
-        - loadout : character + inventory + storage
-            - character : load out or heath + stats
-                - stats : totle 生命值、總重、水分、能量。
-                - load out : 耳機、頭盔、面罩、防彈背心、主武器（Sling / Back）手槍、近戰、eyewaare
-                - heath : head , thorax,stmack,left arm,right arm,left leg and rightleg
-            - inventory : techtical rig、pocket、backpack 與 安全箱
-        - shops : venders shop + trade + stogae
-        - missons : task + ?
-        - deploy : map + ?
-        - buttons : 
-    - IN_RAID : combat / looting
-        - combat : map + action log + character
-        - looting : map + action log + character
-            - map : allow select location and show extractions
-        - buttons : 
-    - RAID_RESULT : result
-        - result : character + inventory + summery
-        - buttons : back to hideout
-    - base : "..."
-        - "..." : setting, export and import
-
-# featers
-- character
-    - inventory
-        - 裝備槽位（主武器、副武器、護甲、頭盔、背包、保險箱）
-        - 背包容量限制（負重或網格數量限制）
-        - 物品分類（武器、彈藥、醫療消耗品、戰術道具、純價值戰利品）
-        - 戰局內快捷操作（使用繃帶、裝填彈匣、將高價值物品塞入保險箱）
-    - stats
-        - ingame
-            - noise
-        - health
-            - 基礎血量（HP）與體力／行動點（Stamina / AP）
-            - 部位或狀態異常（流血 Bleeding、骨折 Fracture、壓制 Suppressed、疼痛）
-        - skill
-            - 戰鬥／射擊熟練度（降低後座力懲罰、提升瞄準命中率）
-            - 搜刮與匿蹤（降低搜刮噪音、縮短搜刮時間）
-            - 負重與耐力（提升最大負重、降低移動噪音）
 - IN_RAID
-    - buildings
-        - 建築節點與室內外屬性（影響掩體減免與交火距離）
-        - 門禁與上鎖區域（需特定鑰匙卡／撬鎖器才能進入高價值房間）
-        - 噪音傳導係數（室內開槍或破門更容易驚動鄰近節點）
-    - loot points
-        - loot map
-            - 各建築的搜刮點分佈與類型（軍火箱、醫療櫃、保險箱、普通物資箱）
-            - 權重掉落表（Loot Table：依區域危險度與箱子類型決定稀有度）
-            - 搜刮狀態追蹤（已開啟／已搜空／需破壞或解鎖）
-    - enemies
-        - ai
-            - 警戒狀態機（`PATROL` 巡邏 → `ALERT` 懷疑/聽見噪音 → `ENGAGING` 交火 → `FLANKING/RETREAT` 包抄/撤退）
-            - 行為決策（依噪音值、玩家距離與自身血量決定推進、找掩體或開槍）
-        - inventory
-            - 敵人配置表（武器、彈藥量、護甲、掉落物）
-            - 陣亡掉落機制（玩家擊殺後可從敵人背包搜刮裝備與戰利品）
-    - maps
-        - events
-            - 動態環境與突發事件（空投物資、電源跳閘、敵方增援小隊、陷阱／地雷、天氣變化影響視野與命中）
-            - 互動選項事件（例如：救治／脅迫 NPC、駭入終端機換取撤離座標）
-        - spawn points
-            - 玩家隨機出生點（與撤離點保持合理距離）
-            - 敵人巡邏隊與菁英怪生成點（依危險區階級配置）
-        - exits
-            - 固定撤離點（常駐但可能觸發伏擊倒數）
-            - 條件型撤離點（需要開啟發電機、攜帶特定鑰匙、繳交金錢或僅限特定時段開放）
-            - 撤離倒數機制（守點數回合，可搭配煙霧彈或壓制射擊提高生存率）
+  - shared-layout（固定骨架，依當前回合狀態切換 `combat` 或 `looting` 模式）: left-map + middle-action log + right-character
+    - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
+    - action-log：戰鬥／搜刮／噪音／事件紀錄
+    - character：HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
+  - modes
+    - combat：交火選項（快速射擊、瞄準點射、壓制、掩體切換、撤退）
+    - looting：搜刮容器／屍體、檢視掉落、轉移至 Rig/Backpack/Safe Container
+  - gun-mod（戰場快拆／Field Mod）：replace `map` with `gun-mod` when click mod button on gun item （保留 `middle-action log` 與 `right-character` 不動）
+    - field-accessible slots：僅顯示徒手可拆裝槽位（槍口消音器、瞄具、彈匣、戰術手電/雷射），鎖定需要工具的內部零件（槍管、機匣、槍托等）
+    - quick-actions：裝上／卸下消音器、切換瞄具倍率/紅點、更換彈匣類型（穿甲彈/普通彈）
+    - warning-banner：戰場改裝會消耗 AP／回合 並產生輕微 Noise；交火中（`combat` 模式）通常限制或高風險執行
+    - buttons：`Back to Map`、`Strip Accessible Parts`
+  - buttons：移動、搜刮、開火／掩體、使用消耗品、啟動撤離
+
+- RAID_RESULT
+  - result：撤離／KIA 判定、角色傷勢與狀態摘要、保留／遺失物品清單、收益與經驗結算
+  - buttons：Back to Hideout
+
+- gun mod : left side(HIDEOUT replace character and IN_RAID replace map )
+
+- base（全域頂列）
+  - menu（`...`）：設定（Settings）、匯出存檔（Export）、匯入存檔（Import）、language
+
+# Features
+
+- character
+  - inventory
+    - 裝備槽位：耳機、頭盔、面罩、護目鏡、防彈背心、主武器（Sling / Back）、手槍、近戰、安全箱
+    - 負重與容量限制：Tactical Rig、Pocket、Backpack 各自格數／重量上限，超重影響移動與噪音
+    - 物品分類：武器、彈藥、醫療消耗品、戰術道具、鑰匙／門禁卡、純價值戰利品、材料
+    - 戰局內快捷操作：使用繃帶／止血、裝填彈匣、高價值物品放入安全箱
+  - stats
+    - ingame：噪音值（Noise）、警戒暴露度
+    - health：7 部位 HP、體力／行動點（Stamina / AP）、水分、能量、狀態異常（Bleeding、Fracture、Suppressed、Pain）
+    - skill：射擊／後座力控制、搜刮與匿蹤、負重與耐力熟練度
+- IN_RAID
+  - buildings
+    - 建築節點與室內外屬性（掩體減免、交火距離）
+    - 門禁與上鎖區域（鑰匙卡／撬鎖器）
+    - 噪音傳導係數（室內開槍／破門對鄰近節點的擴散）
+  - loot-points
+    - loot-map：各建築搜刮點分佈與類型（軍火箱、醫療櫃、保險箱、普通物資箱）
+    - 權重掉落表（依區域危險度與容器類型決定稀有度）
+    - 搜刮狀態追蹤（未開／已搜空／需解鎖或破壞）
+  - enemies
+    - ai：`PATROL` → `ALERT` → `ENGAGING` → `FLANKING/RETREAT` 狀態機與行為決策
+    - inventory：敵人配置表、陣亡後可搜刮裝備與戰利品
+  - maps
+    - events：動態事件（空投、跳閘、增援、陷阱、天氣）與互動選項（NPC、終端機）
+    - spawn-points：玩家出生點、巡邏隊與菁英生成點
+    - exits：固定撤離點、條件型撤離點、撤離倒數與防禦／煙霧機制
 - hideout
-    - storage
-        - 倉庫（Stash）：存放跨局保留的戰利品、裝備與材料
-        - 整理功能（堆疊、分類篩選、快速裝備／卸下、出售垃圾）
-        - 本地存檔（`localStorage` 自動存檔 + JSON 匯出／匯入備份）
-        - funds
-    - character
-        - 戰局前配裝介面（Loadout：選擇帶入的武器、彈藥、醫療包與鑰匙）
-        - 傷勢恢復與狀態重置（局外治療、補充體力）
-        - 技能與經驗值面板（檢視成長進度與解鎖被動）
-    - buildings
-        - 設施升級樹（消耗材料與金錢解鎖功能）：
-            - 醫療站（加速回血／便宜買藥）
-            - 軍械庫／工作台（解鎖武器改裝、子彈製造）
-            - 倉庫擴容（增加 Stash 格子數）
-            - 情報中心（進入地圖前預覽撤離點與高價值區域機率）
-    - shops
-        - venders
-            - 多類型商人（軍火商、醫療商、黑市收購商、情報販子）
-            - 買賣系統（動態收購價或依物品類型給不同溢價）
-            - 任務／委託（Tasks：例如「帶回 2 個加密磁碟」或「在特定建築擊殺 3 名敵人」以提升商人好感度並解鎖高階裝備）
-- story lines
-    - npc
-    - quests
+  - storage
+    - 倉庫（Stash）存放、堆疊、分類篩選、快速裝備／卸下、出售
+    - 本地存檔（`localStorage` 自動存檔 + JSON 匯出／匯入）
+    - 資金（Funds）與交易紀錄
+  - character
+    - 戰局前配裝（Loadout）、傷勢治療與狀態重置、技能與經驗面板
+  - buildings
+    - 設施升級樹：醫療站、軍械庫／工作台、倉庫擴容、情報中心
+  - shops
+    - vendors：多類型商人、動態收購／溢價、委託任務與好感度解鎖
+- story-lines
+  - npc：陣營與角色檔案、好感度、戰局／藏身處互動
+  - quests：任務鏈、前置條件、目標追蹤、獎勵發放
+- gun-mod
+  - slot-compatibility（槽位與相容性規則）
+    - 依據武器口徑、導軌規格（Rail Type）與 `compatibleWith` 標籤限制可安裝配件
+    - 必要零件判定（Missing Vital Part）：缺少槍管、機匣或槍托等核心件時，武器不可部署或不可開火
+    - 槽位分級：`hideout-only`（需工具/工作台）vs. `field-swappable`（戰局內可快拆）
+  - stat-aggregation（動態數值疊加）
+    - 武器最終屬性 = `基礎白值 + 所有已裝配件加減值`
+    - 影響核心戰鬥公式：
+      - `Noise`：消音器大幅降低開火噪音，減少驚動鄰近建築節點的機率
+      - `Recoil` & `Ergonomics`：影響連續射擊／快速射擊命中懲罰與瞄準（ADS）消耗
+      - `Accuracy` & `Effective Range`：影響中遠距離建築交火的基礎命中率
+      - `Weight`：總重計入角色負重上限
+  - raid-field-modding（戰場改裝互動）
+    - 支援直接從敵人屍體或軍火箱拆取高價值配件（如消音器、高倍鏡）放入背包或安全箱，不需整把槍扛走
+    - 戰局內裝卸配件會消耗回合/AP並產生操作噪音，逼迫玩家在 `combat` 與 `looting` 空檔間做風險取捨
+  - presets-and-workbench（藏身處整合）
+    - 與 `hideout/buildings` 的軍械庫／工作台（Workbench）連動：低等級僅能拆裝基礎配件，升級後解鎖自訂配裝預設（Presets）與一鍵從倉庫/商人補齊零件
+
+
+# Roadmap
+
+這份 Roadmap 依你現有的專案進度（`Vite` + `GitHub Pages` + `schemas/` + `SaveManager` + `GameStateMachine`）與新的三欄式 UI 規格重新編排，採「先跑通單一資料流，再疊加硬核深度」的原則。
 
 ---
 
-# roadmap
-- character on the right the body and the stase
-- inventory at the bottom
-- "..." on the top right
-    - inpot 
-    - export
-    - setting
+### Phase 0：已完成／地基整理（Architecture & Stabilization）
+* 目標：確認存檔、狀態機與 JSON 驗證完全穩定，不讓後續加 UI 時出錯。
+* 實作項目：
+  * 資料與驗證：清理重複的 `maps.json`，接上 `npm run validate` 驗證 `schemas/*.schema.json`（`items` / `enemies` / `maps` / `lootTables`）
+  * 修正現有 Bug：
+    * 修正 `downloadSave()` 匯出最新 `state` 而非舊的 `saveManager.load()`
+    * 修正 `importSave()` 透過 `GameStateMachine` 安全重置為 `HIDEOUT`（避免殘留 `raidBag` 或 `enemy`）
+    * 修正 `holdExtract()` 雙重 `render()` 與 `weightedLoot()` 缺表防呆
+  * 全域頂列（`base`）：實作 `...` 選單（Settings、Export、Import），確認 GitHub Pages 路徑與 `.gitignore` 忽略 `dist/`
 
-### Phase 0：資料架構與狀態機地基（Core Architecture）
-- 目標：把資料與邏輯完全分離，為後續擴充留好接口。
-- 實作項目：
-  ✅ 建立 Vite + TypeScript/JavaScript + GitHub Pages 自動部署流程
-  ✅ 定義 JSON Schema：`data/items.json`、`data/enemies.json`、`data/maps.json`、`data/lootTables.json`、`data/vendors.json`，並整理 `data/`、`schemas/`、`src/` 專案結構
-  ✅ 實作 `SaveManager`（`localStorage` 存檔、版本號遷移、匯出/匯入 JSON）
-  ✅ 實作全域遊戲狀態機：`HIDEOUT` ↔ `IN_RAID` ↔ `EXTRACTING` ↔ `RAID_RESULT`
+---
 
-### Phase 1：最小可玩撤離迴圈（Core MVP Loop）
-- 目標：在單一張地圖跑通「配裝進場 → 搜刮 → 交火 → 撤離/陣亡結算」。
-- 實作項目：
-    - ✅ character：基礎 HP、5 格背包上限、1 格保險箱、基本射擊/繃帶治療動作
-    - ✅ maps：1 張測試地圖（5 個 `buildings` 節點）、基礎 `spawn points`、`loot points`、`exits`（2 回合倒數）
-    - ✅ enemies：單一類型敵人、遭遇後開火、固定掉落表
-    - ✅ hideout：基礎 `storage`（查看/出售戰利品）、簡單的進入戰局按鈕
+### Phase 1：三欄骨架與 MVP 閉環（Core Playable Loop）
+* 目標：把你定義的 `HIDEOUT` / `IN_RAID` / `RAID_RESULT` 佈局搭起來，並用最小欄位跑通完整一局。
+* 實作項目：
+  * `HIDEOUT`（分頁：Loadout / Deploy）：
+    * `loadout` 三欄骨架：`left-character`（先顯示 Total HP、Total Weight 與基礎裝備槽）+ `middle-inventory`（Backpack + Safe Container）+ `right-storage`（Stash 清單、取出／存入、出售）
+    * `deploy` 雙分頁：`map`（顯示 `maps.json` 的 `spawnPoints` / `exits` 預覽）+ `preflight`（部署確認按鈕）
+  * `IN_RAID`（固定三欄骨架）：
+    * `left-map`（扇區進度與撤離點標示）+ `middle-action log`（日誌與動態按鈕）+ `right-character`（HP、Noise、快捷用藥／入箱）
+    * 補齊繃帶回血（消耗 `items.json` 的 `bandage`）與背包容量上限
+  * `RAID_RESULT`：顯示撤離／KIA 判定、收益／遺失清單、`Back to Hideout` 按鈕
 
-### Phase 2：戰術深度與地圖系統（Tactical Extraction）
-- 目標：讓每一次行動都有「風險 vs. 報酬」的決策張力。
-- 實作項目：
-  - character：導入裝備槽位（主武器、護甲、彈匣/換彈）、負重影響行動與噪音、狀態異常（流血/繃帶止血）
-  - maps：實作完整 `loot map`（不同建築對應不同掉落權重）、上鎖房間與鑰匙道具、條件型撤離點
-  - enemies：升級 AI 狀態機（噪音警戒 `PATROL` → `ALERT` → `ENGAGING`）與敵人 `inventory`（可搜刮敵人身上的裝備）
-  - events：加入 5–8 個可觸發的動態事件（增援、陷阱、特殊戰利品事件）
+---
 
-### Phase 3：局外循環與長期進度（Hideout & Progression）
-- 目標：讓玩家有動機一直「再打一局」。
-- 實作項目：
-  - hideout / shops：實作多個 `venders`、買賣交易、基礎委託任務與好感度解鎖
-  - hideout / buildings：實作 3–4 個可升級設施（倉庫擴容、醫療站、工作台/改裝、情報中心）
-  - character / stats：加入 `skill` 熟練度成長（開槍/搜刮/負重累積經驗並提供小幅被動加成）
+### Phase 2：裝備、7 部位健康與建築節點（Tactical Core）
+* 目標：補上硬核撤離射擊最核心的「配裝風險」與「搜刮決策」。
+* 實作項目：
+  * `character` 深化：
+    * 完整 `loadout` 槽位（Earpiece、Helmet、Face Cover、Eyewear、Armor Vest、Sling/Back、Holster、Melee）
+    * 完整容器分層（`Tactical Rig` / `Pocket` / `Backpack` / `Safe Container`）與超重懲罰（影響移動與噪音）
+    * 7 部位 `health`（Head / Thorax / Stomach / Left & Right Arm / Left & Right Leg）與狀態異常（Bleeding、Fracture、Suppressed、Pain）
+    * `Hydration`（水分）與 `Energy`（能量）消耗機制，以及 `HIDEOUT` 一鍵回補／治療
+  * `IN_RAID` 建築與搜刮：
+    * 將 `maps.json` 升級為 `buildings` 節點圖（支援室內外掩體、噪音傳導係數、上鎖房間與鑰匙卡）
+    * 實作 `loot-map`（軍火箱、醫療櫃、保險箱、普通物資箱）與容器搜刮狀態追蹤
+    * 實作 `combat` / `looting` 模式切換按鈕（快射、瞄準、壓制、掩體、撤退 vs. 搜刮屍體／轉移物品）
+  * `enemies` 升級：
+    * `PATROL` → `ALERT` → `ENGAGING` → `FLANKING/RETREAT` 狀態機（與噪音值連動）
+    * 敵人 `inventory` 與陣亡後搜刮裝備
 
-### Phase 4：內容擴充與平衡打磨（Polish & Content）
-- 目標：提升文字體驗的節奏感與視覺清晰度，適合長期放在 GitHub Pages。
-- 實作項目：
-  - 新增 2–3 張不同風險階級的地圖與對應的菁英敵人
-  - 優化 UI/UX：節點連線文字圖、鍵盤快捷鍵（`1-4` 選動作）、清晰的戰利品稀有度配色、音效回饋（Web Audio API 槍聲、換彈、警報）
-  - 數值平衡測試（使用 Seeded RNG 驗證掉落率、經濟通膨與撤離成功率）
+---
 
+### Phase 3：經濟系統、商人與設施（Hideout Loop）
+* 目標：讓玩家有長期經營動機，形成「出局賺資源 → 回城升級與買裝」的循環。
+* 實作項目：
+  * `HIDEOUT / shops` 三欄佈局：
+    * `left-vendors shop`（多類型商人、買賣與動態溢價）+ `middle-trade`（以物易物 Barter）+ `right-storage`（`storage-bridge`，僅供賣出或轉入 Stash）
+  * `HIDEOUT / missions`（`task` 分頁）：
+    * 實作商人委託 Tasks（進度追蹤、好感度解鎖高階商品、獎勵交付）
+  * `hideout / buildings`：
+    * 設施升級樹：醫療站、軍械庫／工作台、倉庫擴容、情報中心
+  * `character / skill`：
+    * 實作射擊／後座力控制、搜刮與匿蹤、負重與耐力熟練度成長
+
+---
+
+### Phase 4：動態事件、劇情線與打磨（Content & Polish）
+* 目標：拉高重玩價值，並優化純文字介面的操作流暢度。
+* 實作項目：
+  * `maps / events` 與條件撤離：加入空投、跳閘、增援、陷阱、天氣，以及需要發電機／鑰匙／金錢的條件型撤離點
+  * `missions / story-quests` 與 `story-lines`：加入 NPC 檔案、好感度互動、對話節點與主／支線任務鏈
+  * UI/UX 與平衡：
+    * 鍵盤快捷鍵（快速切換模式、選取動作）
+    * Seeded RNG 數值驗證（調整掉落率、物價與 7 部位傷害平衡）
+    * 可選配 Web Audio API 輕量音效回饋（槍聲、換彈、警報、撤離倒數）
 
 
 # bug
-1. 必修的邏輯與存檔 Bug
-存檔匯入與狀態機不同步：importSave() 用 Object.assign(state, imported) 會把局外存檔蓋進執行期狀態，卻沒有透過 GameStateMachine 確保 phase 合法，也容易殘留 raidBag 或 enemy 狀態。
-匯出存檔可能漏掉最新狀態：downloadSave() 直接呼叫 saveManager.load()，若玩家剛完成撤離或修改狀態尚未重讀，匯出的 JSON 可能不是當下畫面看到的資料。
-缺少防呆與邊界檢查：weightedLoot() 找不到對應 tableId 或 itemId 時會直接拋錯；lootRoom() 在背包滿時也沒有上限阻擋。
-建置產物控管：截圖中 dist/ 出現在工作區，若你的 GitHub Actions 是負責建置並上傳 artifact，通常建議確認 .gitignore 是否已忽略 dist/，避免每次改碼都把打包檔塞進 commit。
-
-2. MVP 體驗缺口（最影響「能不能玩完一局」）
-消耗品沒有作用：items.json 已有 bandage（heal: 35），但戰局內還沒有使用繃帶回血的按鈕。
-保險箱與倉庫單向卡死：戰局內能把 1 件物品塞進 safeBox，但回到 HIDEOUT 後無法取出、轉移或出售；stash 也只顯示數量，沒有清單與變現操作。
-地圖欄位閒置：maps.json 的 spawnPoints 與 exits 目前都沒進流程，至少挑 1 個出生點名稱與撤離點名稱印在戰局 log，會立刻有「進場／撤離路線」感。
-
-3. 最小資料與驗證補強
-接上 Schema 檢查：你已經有 schemas/*.schema.json，建議加一個輕量的 npm run validate 腳本（或在測試裡跑），避免手改 JSON 欄位時靜默失效。
-敵人與風險連動：目前 spawnEnemy() 等機率抽怪，可先依 sector 調整重裝哨兵權重，讓第 3 扇區與撤離點比第 1 扇區更有壓力。
+missing gun modifications
+missing character healt tab
+better EQUIPMENT ui layout
+missing item detail
+should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
+some missing translation
+stats：missing 水分（Hydration）、能量（Energy）
+character loadout :missing 主武器（Back）、戰（Melee）
+inventory missing：Tactical Rig、Pocket

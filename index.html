@@ -3,33 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0e10" />
   <title>DEAD DROP // 文字撤離射擊原型</title>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">DD</span><div><strong>DEAD DROP</strong><small>文字撤離行動</small></div></div>
+      <a class="brand" href="#" aria-label="Dead Drop 藏身處">
+        <span class="brand-mark">DD</span>
+        <span><strong>DEAD DROP</strong><small>文字撤離行動</small></span>
+      </a>
       <div class="bar" id="hud"></div>
-    </header>
-    <main class="grid">
-      <section class="panel operation-panel">
-        <div class="panel-heading"><div><span class="eyebrow">LIVE OPERATION</span><h1>行動紀錄</h1></div><span class="live-indicator">SYSTEM ONLINE</span></div>
-        <div class="location-card"><span class="location-icon">⌖</span><div><small>目前位置 / 任務狀態</small><strong id="locationView"></strong></div></div>
-        <div class="result-view" id="resultView" aria-live="polite"></div>
-        <div class="log" id="log" aria-live="polite"></div>
-        <div class="actions" id="actions"></div>
-      </div>
-      <aside class="panel inventory-panel">
-        <div class="panel-heading"><div><span class="eyebrow">FIELD INVENTORY</span><h2>物資管理</h2></div><span class="inventory-icon">▤</span></div>
-        <div id="stashView"></div>
-        <div id="hideoutTools" class="save-actions">
+      <details class="menu-wrap">
+        <summary aria-label="選單">···</summary>
+        <div class="menu-popover">
           <button id="exportSave">匯出存檔</button>
           <button id="importSave">匯入存檔</button>
           <input id="importFile" type="file" accept="application/json" hidden />
         </div>
-      </aside>
+      </details>
+    </header>
+
+    <main>
+      <section id="hideoutView" class="phase-view">
+        <div class="phase-heading">
+          <div><span class="eyebrow">SAFE HOUSE</span><h1>藏身處</h1></div>
+          <div class="tabs" role="tablist" aria-label="藏身處分頁">
+            <button class="tab-button active" data-hideout-tab="loadout" role="tab">Loadout</button>
+            <button class="tab-button" data-hideout-tab="deploy" role="tab">Deploy</button>
+          </div>
+        </div>
+        <section id="loadoutTab" class="hideout-tab">
+          <div class="three-column hideout-grid">
+            <article class="panel column-panel" id="left-character">
+              <div class="panel-heading"><div><span class="eyebrow">OPERATOR</span><h2>角色 / 裝備</h2></div><span class="panel-mark">01</span></div>
+              <div id="loadoutCharacter"></div>
+            </article>
+            <article class="panel column-panel" id="middle-inventory">
+              <div class="panel-heading"><div><span class="eyebrow">CARRIED GEAR</span><h2>背包 / 安全箱</h2></div><span class="panel-mark">02</span></div>
+              <div id="loadoutInventory"></div>
+            </article>
+            <article class="panel column-panel" id="right-storage">
+              <div class="panel-heading"><div><span class="eyebrow">HIDEOUT STORAGE</span><h2>倉庫</h2></div><span class="panel-mark">03</span></div>
+              <div id="hideoutStorage"></div>
+            </article>
+          </div>
+        </section>
+        <section id="deployTab" class="hideout-tab" hidden>
+          <div class="panel deploy-panel">
+            <div class="panel-heading"><div><span class="eyebrow">MISSION SETUP</span><h2>部署準備</h2></div></div>
+            <div class="tabs sub-tabs" role="tablist" aria-label="部署準備分頁">
+              <button class="tab-button active" data-deploy-tab="map" role="tab">Map</button>
+              <button class="tab-button" data-deploy-tab="preflight" role="tab">Preflight</button>
+            </div>
+            <div id="mapPreview" class="deploy-subtab"></div>
+            <div id="preflightPreview" class="deploy-subtab" hidden></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="raidView" class="phase-view" hidden>
+        <div class="phase-heading raid-heading">
+          <div><span class="eyebrow">LIVE OPERATION</span><h1>戰局進行中</h1></div>
+          <div class="raid-status" id="raidStatus"></div>
+        </div>
+        <div class="three-column raid-grid">
+          <aside class="panel column-panel" id="left-map">
+            <div class="panel-heading"><div><span class="eyebrow">AREA / ROUTE</span><h2>地圖路線</h2></div><span class="panel-mark">01</span></div>
+            <div id="raidMap"></div>
+          </aside>
+          <section class="panel column-panel action-column" id="middle-action">
+            <div class="panel-heading"><div><span class="eyebrow">FIELD COMMS</span><h2>行動紀錄</h2></div><span class="live-indicator">LIVE</span></div>
+            <div class="location-card"><span class="location-icon">⌖</span><div><small>目前位置</small><strong id="locationView"></strong></div></div>
+            <div class="log" id="log" aria-live="polite"></div>
+            <div class="actions" id="actions"></div>
+          </section>
+          <aside class="panel column-panel" id="right-character">
+            <div class="panel-heading"><div><span class="eyebrow">OPERATOR STATUS</span><h2>角色狀態</h2></div><span class="panel-mark">03</span></div>
+            <div id="raidCharacter"></div>
+            <div class="raid-inventory">
+              <h3>快捷物資</h3>
+              <div id="raidInventory"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="resultView" class="phase-view" hidden>
+        <div class="result-shell panel">
+          <div class="result-emblem" id="resultEmblem">✓</div>
+          <span class="eyebrow">OPERATION DEBRIEF</span>
+          <h1 id="resultTitle">行動結算</h1>
+          <p id="resultSummary"></p>
+          <div class="result-columns">
+            <section><h2>收益 / 帶回</h2><div id="resultGains"></div></section>
+            <section><h2>遺失物品</h2><div id="resultLosses"></div></section>
+          </div>
+          <button class="primary-button" id="backToHideout">Back to Hideout</button>
+        </div>
+      </section>
     </main>
-    <footer>DEAD DROP <span>·</span> 單人撤離原型 <span>·</span> 物資只在成功撤離後計入倉庫</footer>
+
+    <footer>DEAD DROP <span>·</span> 單人撤離原型</footer>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

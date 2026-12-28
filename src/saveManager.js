@@ -7,6 +7,7 @@ export function createDefaultSave() {
     credits: 500,
     hp: 100,
     maxHp: 100,
+    backpack: [],
     safeBox: [],
     stash: []
   };
@@ -40,6 +41,7 @@ export class SaveManager {
       ...defaults,
       ...save,
       version: SAVE_VERSION,
+      backpack: Array.isArray(save.backpack) ? save.backpack : [],
       safeBox: Array.isArray(save.safeBox) ? save.safeBox : [],
       stash: Array.isArray(save.stash) ? save.stash : []
     };
