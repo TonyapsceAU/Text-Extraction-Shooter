@@ -1,0 +1,32 @@
+[
+  {
+    "id": "medic-supplies",
+    "vendorId": "medic",
+    "title": "醫療補給",
+    "description": "交付兩份止血繃帶，補足醫療站庫存。",
+    "itemId": "bandage",
+    "count": 2,
+    "rewardCredits": 320,
+    "reputation": 1
+  },
+  {
+    "id": "quartermaster-ammo",
+    "vendorId": "quartermaster",
+    "title": "彈藥回收",
+    "description": "交付兩個普通步槍彈匣作為訓練耗材。",
+    "itemId": "rifle-mag-standard",
+    "count": 2,
+    "rewardCredits": 260,
+    "reputation": 1
+  },
+  {
+    "id": "scrapper-data",
+    "vendorId": "scrapper",
+    "title": "回收情報",
+    "description": "交付一枚加密磁碟，換取回收商的信任。",
+    "itemId": "encrypted-disk",
+    "count": 1,
+    "rewardCredits": 240,
+    "reputation": 1
+  }
+]

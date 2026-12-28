@@ -1,5 +1,5 @@
 export const SAVE_KEY = "dead_drop_save";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function createDefaultSave() {
   return {
@@ -16,7 +16,16 @@ export function createDefaultSave() {
     hydration: 100,
     energy: 100,
     conditions: [],
-    stash: []
+    market: {},
+    stash: [],
+    vendorReputation: {},
+    missions: {},
+    facilities: { medical: 0, armory: 0, storage: 0, intel: 0 },
+    skills: {
+      marksmanship: { level: 0, xp: 0 },
+      scavenging: { level: 0, xp: 0 },
+      endurance: { level: 0, xp: 0 }
+    }
   };
 }
 
@@ -57,7 +66,18 @@ export class SaveManager {
       bodyHealth: save.bodyHealth && typeof save.bodyHealth === "object" ? save.bodyHealth : null,
       hydration: Number.isFinite(save.hydration) ? Math.max(0, Math.min(100, save.hydration)) : 100,
       energy: Number.isFinite(save.energy) ? Math.max(0, Math.min(100, save.energy)) : 100,
-      conditions: Array.isArray(save.conditions) ? save.conditions : []
+      conditions: Array.isArray(save.conditions) ? save.conditions : [],
+      market: save.market && typeof save.market === "object" && !Array.isArray(save.market) ? save.market : {},
+      vendorReputation: save.vendorReputation && typeof save.vendorReputation === "object" ? save.vendorReputation : {},
+      missions: save.missions && typeof save.missions === "object" ? save.missions : {},
+      facilities: { ...defaults.facilities, ...(save.facilities ?? {}) },
+      skills: {
+        ...defaults.skills,
+        ...(save.skills ?? {}),
+        marksmanship: { ...defaults.skills.marksmanship, ...(save.skills?.marksmanship ?? {}) },
+        scavenging: { ...defaults.skills.scavenging, ...(save.skills?.scavenging ?? {}) },
+        endurance: { ...defaults.skills.endurance, ...(save.skills?.endurance ?? {}) }
+      }
     };
 
     // v1 used a keyless localStorage payload and no save version.

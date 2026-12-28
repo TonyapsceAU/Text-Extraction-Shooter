@@ -113,6 +113,23 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .body-health-list { display: grid; gap: 9px; }
 .condition-list { margin-top: 12px; padding: 9px 10px; background: #e9b65c0d; border: 1px solid #e9b65c2b; border-radius: 7px; color: var(--warn); font-size: 9px; line-height: 1.5; }
 .recovery-button { width: 100%; margin-top: 12px; }
+.vendor-picker { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; }
+.vendor-picker select { padding: 8px 10px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--line); border-radius: 7px; }
+.shop-grid { align-items: stretch; }
+.shop-grid > article { min-height: 220px; }
+.barter-offer, .task-card { display: grid; gap: 10px; margin-bottom: 10px; padding: 13px; background: #0d1314; border: 1px solid #202b2c; border-radius: 8px; color: var(--text); font-size: 10px; line-height: 1.6; }
+.barter-offer:last-child, .task-card:last-child { margin-bottom: 0; }
+.task-card > p { margin: 0; color: var(--muted); }
+.task-progress { color: var(--accent); font-variant-numeric: tabular-nums; }
+.facility-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.facility-card { min-height: 150px; align-content: space-between; }
+.skill-row { display: grid; grid-template-columns: 1fr; gap: 5px; padding: 8px 0; color: var(--muted); font-size: 10px; }
+.skill-row .status-copy { margin-bottom: 4px; }
+.skill-row .status-copy span { visibility: hidden; }
+.skill-row .status-copy strong { color: var(--accent); }
+.skill-row .status-bar span { background: #72b8ad; }
+.hideout-grid.shop-grid .item-row { flex-wrap: wrap; }
+.hideout-grid.shop-grid .item-actions { flex-wrap: wrap; justify-content: flex-end; }
 .equipment-row strong { text-align: right; font-size: 10px; }
 .route-node > button { grid-column: 2; justify-self: start; margin-top: 6px; }
 .route-node.current > span:nth-child(2) { min-width: 0; }
@@ -145,6 +162,8 @@ footer span { padding: 0 5px; color: var(--accent); }
   .three-column, .three-column.raid-grid, .deploy-content, .result-columns { grid-template-columns: 1fr; }
   #right-storage, #right-character { grid-column: auto; }
   .raid-status { flex-wrap: wrap; }
+  .vendor-picker { align-self: stretch; justify-content: space-between; }
+  .facility-grid { grid-template-columns: 1fr; }
   .column-panel { padding: 14px; }
   .log { min-height: 240px; height: 38vh; }
   .result-shell { margin: 0; padding: 24px 16px; }

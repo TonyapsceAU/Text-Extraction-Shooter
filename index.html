@@ -30,6 +30,9 @@
           <div><span class="eyebrow">SAFE HOUSE</span><h1>藏身處</h1></div>
           <div class="tabs" role="tablist" aria-label="藏身處分頁">
             <button class="tab-button active" data-hideout-tab="loadout" role="tab">Loadout</button>
+            <button class="tab-button" data-hideout-tab="shops" role="tab">Shops</button>
+            <button class="tab-button" data-hideout-tab="missions" role="tab">Missions</button>
+            <button class="tab-button" data-hideout-tab="facilities" role="tab">Facilities</button>
             <button class="tab-button" data-hideout-tab="deploy" role="tab">Deploy</button>
           </div>
         </div>
@@ -54,6 +57,20 @@
               <div id="hideoutStorage"></div>
             </article>
           </div>
+        </section>
+        <section id="shopsTab" class="hideout-tab" hidden>
+          <div class="phase-heading"><div><span class="eyebrow">TRADERS / MARKET</span><h2>商人與交易</h2></div><label class="vendor-picker">交易對象<select id="vendorSelect"></select></label></div>
+          <div class="three-column hideout-grid shop-grid">
+            <article class="panel column-panel"><div class="panel-heading"><div><span class="eyebrow">VENDOR STOCK</span><h2>商人貨架</h2></div></div><div id="vendorStock"></div></article>
+            <article class="panel column-panel"><div class="panel-heading"><div><span class="eyebrow">BARTER / TRADE</span><h2>以物易物</h2></div></div><div id="barterOffers"></div></article>
+            <article class="panel column-panel" id="shop-storage-bridge"><div class="panel-heading"><div><span class="eyebrow">STORAGE BRIDGE</span><h2>倉庫交易區</h2></div></div><div id="shopStorage"></div></article>
+          </div>
+        </section>
+        <section id="missionsTab" class="hideout-tab" hidden>
+          <div class="panel deploy-panel"><div class="panel-heading"><div><span class="eyebrow">CONTRACTS</span><h2>商人委託</h2></div></div><div id="missionBoard"></div></div>
+        </section>
+        <section id="facilitiesTab" class="hideout-tab" hidden>
+          <div class="panel deploy-panel"><div class="panel-heading"><div><span class="eyebrow">SAFE HOUSE DEVELOPMENT</span><h2>藏身處設施</h2></div></div><div id="facilityBoard"></div></div>
         </section>
         <section id="deployTab" class="hideout-tab" hidden>
           <div class="panel deploy-panel">

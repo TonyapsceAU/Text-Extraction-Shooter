@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Merchant Tasks",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "vendorId", "title", "description", "itemId", "count", "rewardCredits", "reputation"],
+    "properties": {
+      "id": { "type": "string" },
+      "vendorId": { "type": "string" },
+      "title": { "type": "string" },
+      "description": { "type": "string" },
+      "itemId": { "type": "string" },
+      "count": { "type": "integer", "minimum": 1 },
+      "rewardCredits": { "type": "integer", "minimum": 0 },
+      "reputation": { "type": "integer", "minimum": 1 }
+    },
+    "additionalProperties": false
+  }
+}

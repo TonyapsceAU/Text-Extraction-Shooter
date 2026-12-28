@@ -16,10 +16,21 @@
           "medical": { "type": "number", "minimum": 0 },
           "tactical": { "type": "number", "minimum": 0 },
           "valuable": { "type": "number", "minimum": 0 },
-          "material": { "type": "number", "minimum": 0 }
+          "material": { "type": "number", "minimum": 0 },
+          "armor": { "type": "number", "minimum": 0 },
+          "equipment": { "type": "number", "minimum": 0 },
+          "attachment": { "type": "number", "minimum": 0 },
+          "key": { "type": "number", "minimum": 0 }
         },
         "additionalProperties": false
-      }
+      },
+      "sellCategoryFactor": {
+        "type": "object",
+        "additionalProperties": { "type": "number", "minimum": 0 }
+      },
+      "stock": { "type": "array", "items": { "type": "string" } },
+      "reputationRequired": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+      "armoryRequired": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
     },
     "additionalProperties": false
   }

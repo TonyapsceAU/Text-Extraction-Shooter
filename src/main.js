@@ -3,6 +3,8 @@ import items from "../data/items.json";
 import maps from "../data/maps.json";
 import lootTables from "../data/lootTables.json";
 import enemyTemplates from "../data/enemies.json";
+import vendors from "../data/vendors.json";
+import tasks from "../data/tasks.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
 
@@ -43,8 +45,17 @@ const state = {
   hydration: persisted.hydration ?? 100,
   energy: persisted.energy ?? 100,
   conditions: Array.isArray(persisted.conditions) ? persisted.conditions : [],
+  vendorReputation: persisted.vendorReputation ?? {},
+  missions: persisted.missions ?? {},
+  facilities: { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) },
+  skills: persisted.skills ?? {
+    marksmanship: { level: 0, xp: 0 }, scavenging: { level: 0, xp: 0 }, endurance: { level: 0, xp: 0 }
+  },
+  market: persisted.market ?? {},
+  selectedVendor: vendors[0]?.id ?? "quartermaster",
   phase: machine.phase,
   hideoutTab: "loadout",
+  selectedStoryTab: "tasks",
   deployTab: "map",
   characterTab: "loadout",
   buildingIndex: 0,
@@ -61,6 +72,8 @@ const state = {
   raidResult: null,
   searchedLootPoints: []
 };
+
+CONTAINER_CAPACITY.backpack += (state.facilities.storage ?? 0) * 2;
 
 function log(message, cls = "") {
   const el = document.querySelector("#log");
@@ -132,8 +145,239 @@ function persistHideout() {
     bodyHealth: state.bodyHealth,
     hydration: state.hydration,
     energy: state.energy,
-    conditions: state.conditions
+    conditions: state.conditions,
+    vendorReputation: state.vendorReputation,
+    missions: state.missions,
+    facilities: state.facilities,
+    skills: state.skills,
+    market: state.market
   });
+}
+
+function gainSkillXp(skillId, amount) {
+  const skill = state.skills[skillId];
+  if (!skill) return;
+  skill.xp += amount;
+  while (skill.xp >= 100) {
+    skill.xp -= 100;
+    skill.level += 1;
+    log(`${skillId === "marksmanship" ? "射擊" : skillId === "scavenging" ? "搜刮與匿蹤" : "負重與耐力"}技能提升至 Lv.${skill.level}。`, "tag-ok");
+  }
+}
+
+function reputation(vendorId) {
+  return Math.max(0, state.vendorReputation[vendorId] ?? 0);
+}
+
+function marketIndex(itemId) {
+  return Math.max(-3, Math.min(5, state.market[itemId] ?? 0));
+}
+
+function priceToBuy(vendor, item) {
+  const premium = vendor.buyCategoryPremium?.[item.category] ?? 1;
+  const repDiscount = Math.min(0.18, reputation(vendor.id) * 0.03);
+  const facilityDiscount = (state.facilities.intel ?? 0) * 0.02;
+  return Math.max(1, Math.round(item.value * premium * (1 - repDiscount - facilityDiscount) * (1 + marketIndex(item.id) * 0.04)));
+}
+
+function priceToSell(vendor, item) {
+  const factor = vendor.sellCategoryFactor?.[item.category] ?? 0.6;
+  const repBonus = Math.min(0.12, reputation(vendor.id) * 0.02);
+  const facilityBonus = (state.facilities.intel ?? 0) * 0.025;
+  return Math.max(1, Math.round(item.value * (factor + repBonus + facilityBonus) * (1 + marketIndex(item.id) * 0.04)));
+}
+
+function buyFromVendor(itemId) {
+  const vendor = vendors.find((entry) => entry.id === state.selectedVendor);
+  const item = items.find((entry) => entry.id === itemId);
+  if (!vendor || !item) return;
+  const cost = priceToBuy(vendor, item);
+  if (state.credits < cost) {
+    log("資金不足，無法購買。", "tag-warn");
+    return;
+  }
+  state.credits -= cost;
+  state.stash.push(structuredClone(item));
+  state.market[item.id] = marketIndex(item.id) + 1;
+  log(`向${vendor.name}購買 ${item.name}，花費 $${cost}；物品已送入倉庫。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+function sellToVendor(index, source = "stash") {
+  const vendor = vendors.find((entry) => entry.id === state.selectedVendor);
+  const list = source === "stash" ? state.stash : state[source];
+  const item = list?.[index];
+  if (!vendor || !item) return;
+  const payout = priceToSell(vendor, item);
+  list.splice(index, 1);
+  state.credits += payout;
+  state.market[item.id] = marketIndex(item.id) - 1;
+  log(`向${vendor.name}出售 ${item.name}，獲得 $${payout}。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+const BARTER_OFFERS = [
+  { id: "field-medkit", title: "戰地急救包", reward: "bandage", cost: [{ itemId: "gunpowder", count: 1 }, { itemId: "suppressor-parts", count: 1 }] },
+  { id: "ration-pack", title: "補給口糧組", reward: "field-ration", cost: [{ itemId: "gunpowder", count: 1 }] }
+];
+
+function barter(offerId) {
+  const offer = BARTER_OFFERS.find((entry) => entry.id === offerId);
+  const reward = items.find((entry) => entry.id === offer?.reward);
+  if (!offer || !reward) return;
+  const available = (itemId) => state.stash.filter((item) => item.id === itemId).length;
+  if (!offer.cost.every(({ itemId, count }) => available(itemId) >= count)) {
+    log("倉庫缺少所需交換物品。", "tag-warn");
+    return;
+  }
+  offer.cost.forEach(({ itemId, count }) => {
+    for (let n = 0; n < count; n += 1) state.stash.splice(state.stash.findIndex((item) => item.id === itemId), 1);
+  });
+  state.stash.push(structuredClone(reward));
+  log(`以物易物完成：取得 ${reward.name}。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+function deliverTask(taskId) {
+  const task = tasks.find((entry) => entry.id === taskId);
+  if (!task || state.missions[taskId]?.delivered) return;
+  const count = state.stash.filter((item) => item.id === task.itemId).length;
+  if (count < task.count) return;
+  for (let n = 0; n < task.count; n += 1) state.stash.splice(state.stash.findIndex((item) => item.id === task.itemId), 1);
+  state.missions[taskId] = { delivered: true, progress: task.count };
+  state.credits += task.rewardCredits;
+  state.vendorReputation[task.vendorId] = reputation(task.vendorId) + task.reputation;
+  log(`委託完成：${task.title}。獲得 $${task.rewardCredits} 與商人聲望。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+const FACILITY_DEFS = [
+  { id: "medical", name: "醫療站", description: "降低回補治療費用，每級 12%。", costs: [350, 600, 900] },
+  { id: "armory", name: "軍械庫／工作台", description: "每級提升射擊命中率 2%，並解鎖部分高階貨品。", costs: [400, 650, 950] },
+  { id: "storage", name: "倉庫擴容", description: "每級增加背包 2 格容量。", costs: [450, 700, 1050] },
+  { id: "intel", name: "情報中心", description: "降低商人購買價格並提升出售估價。", costs: [500, 750, 1100] }
+];
+
+function upgradeFacility(facilityId) {
+  const facility = FACILITY_DEFS.find((entry) => entry.id === facilityId);
+  const level = state.facilities[facilityId] ?? 0;
+  const cost = facility?.costs[level];
+  if (!facility || cost === undefined || state.credits < cost) return;
+  state.credits -= cost;
+  state.facilities[facilityId] = level + 1;
+  if (facilityId === "storage") CONTAINER_CAPACITY.backpack += 2;
+  log(`${facility.name}升級至 Lv.${level + 1}。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+function renderVendorShop() {
+  const vendorSelect = document.querySelector("#vendorSelect");
+  vendorSelect.replaceChildren();
+  vendors.forEach((vendor) => {
+    const option = document.createElement("option");
+    option.value = vendor.id;
+    option.textContent = `${vendor.name} · 聲望 ${reputation(vendor.id)}`;
+    option.selected = vendor.id === state.selectedVendor;
+    vendorSelect.append(option);
+  });
+  const vendor = vendors.find((entry) => entry.id === state.selectedVendor) ?? vendors[0];
+  const stock = document.querySelector("#vendorStock");
+  stock.replaceChildren();
+  const availableStock = (vendor.stock ?? []).map((id) => items.find((item) => item.id === id)).filter(Boolean);
+  availableStock.forEach((item) => {
+    const requiredRep = vendor.reputationRequired?.[item.id] ?? 0;
+    const requiredArmory = vendor.armoryRequired?.[item.id] ?? 0;
+    const locked = reputation(vendor.id) < requiredRep || state.facilities.armory < requiredArmory;
+    const requirements = [
+      requiredRep > reputation(vendor.id) ? `聲望 Lv.${requiredRep}` : null,
+      requiredArmory > state.facilities.armory ? `軍械庫 Lv.${requiredArmory}` : null
+    ].filter(Boolean).join(" / ");
+    const price = priceToBuy(vendor, item);
+    stock.append(itemRow(item, [{ label: locked ? `鎖定：${requirements}` : `買入 $${price}`, handler: () => buyFromVendor(item.id), disabled: locked || state.credits < price }]));
+  });
+  if (!availableStock.length) stock.textContent = "目前沒有可購買貨品。";
+
+  const barterList = document.querySelector("#barterOffers");
+  barterList.replaceChildren();
+  BARTER_OFFERS.forEach((offer) => {
+    const reward = items.find((item) => item.id === offer.reward);
+    const costText = offer.cost.map(({ itemId, count }) => `${items.find((item) => item.id === itemId)?.name ?? itemId} ×${count}`).join(" + ");
+    const section = document.createElement("div");
+    section.className = "barter-offer";
+    section.append(textLine(`${offer.title}：${costText} → ${reward?.name ?? "?"}`));
+    section.append(makeButton("交換", () => barter(offer.id), { disabled: !offer.cost.every(({ itemId, count }) => state.stash.filter((item) => item.id === itemId).length >= count) }));
+    barterList.append(section);
+  });
+
+  const bridge = document.querySelector("#shopStorage");
+  bridge.replaceChildren();
+  bridge.append(textLine(`可交易倉庫物品：${state.stash.length} 件`));
+  if (!state.stash.length) bridge.append(textLine("戰利品先從 Loadout / Storage 整理至 Stash。"));
+  state.stash.forEach((item, index) => bridge.append(itemRow(item, [{ label: `出售 $${priceToSell(vendor, item)}`, handler: () => sellToVendor(index) }])));
+  ["tacticalRig", "pocket", "backpack", "safeBox"].forEach((container) => state[container].forEach((item, index) => bridge.append(itemRow(item, [
+    { label: "轉入 Stash", handler: () => { state.stash.push(state[container].splice(index, 1)[0]); persistHideout(); render(); } },
+    { label: `直接出售 $${priceToSell(vendor, item)}`, handler: () => sellToVendor(index, container) }
+  ]))));
+  document.querySelector("#vendorSelect").onchange = (event) => {
+    state.selectedVendor = event.target.value;
+    renderVendorShop();
+  };
+}
+
+function renderMissions() {
+  const board = document.querySelector("#missionBoard");
+  board.replaceChildren();
+  const tabs = document.createElement("div");
+  tabs.className = "tabs sub-tabs";
+  [["tasks", "Tasks"], ["story", "Story Quests"]].forEach(([id, label]) => {
+    const tab = makeButton(label, () => { state.selectedStoryTab = id; renderMissions(); }, { className: `tab-button${state.selectedStoryTab === id ? " active" : ""}` });
+    tab.setAttribute("role", "tab");
+    tabs.append(tab);
+  });
+  board.append(tabs);
+  if (state.selectedStoryTab === "story") {
+    const note = document.createElement("p");
+    note.className = "map-caption";
+    note.textContent = "主線與 NPC 對話任務將於後續劇情階段開放；目前可承接並交付商人委託。";
+    board.append(note);
+    return;
+  }
+  tasks.forEach((task) => {
+    const delivered = state.missions[task.id]?.delivered;
+    const currentCount = state.stash.filter((item) => item.id === task.itemId).length;
+    const vendor = vendors.find((entry) => entry.id === task.vendorId);
+    const card = document.createElement("article");
+    card.className = "task-card";
+    const description = document.createElement("p");
+    description.textContent = task.description;
+    const progress = document.createElement("div");
+    progress.className = "task-progress";
+    progress.textContent = `${items.find((item) => item.id === task.itemId)?.name}：${Math.min(currentCount, task.count)} / ${task.count} · 獎勵 $${task.rewardCredits} + 聲望 ${task.reputation}`;
+    card.append(textLine(`${vendor?.name ?? "商人"} · ${task.title}`), description, progress, makeButton(delivered ? "已交付" : "交付委託", () => deliverTask(task.id), { disabled: delivered || currentCount < task.count, className: "primary-button" }));
+    board.append(card);
+  });
+}
+
+function renderFacilities() {
+  const board = document.querySelector("#facilityBoard");
+  board.replaceChildren();
+  const grid = document.createElement("div");
+  grid.className = "facility-grid";
+  FACILITY_DEFS.forEach((facility) => {
+    const level = state.facilities[facility.id] ?? 0;
+    const card = document.createElement("article");
+    card.className = "task-card facility-card";
+    card.append(textLine(`${facility.name} · Lv.${level}/3`), textLine(facility.description));
+    const cost = facility.costs[level];
+    card.append(makeButton(cost === undefined ? "已達最高級" : `升級 $${cost}`, () => upgradeFacility(facility.id), { disabled: cost === undefined || state.credits < cost, className: "primary-button" }));
+    grid.append(card);
+  });
+  board.append(grid);
 }
 
 function totalBodyHealth() {
@@ -174,7 +418,7 @@ function totalLoadoutWeight() {
 }
 
 function isOverweight() {
-  return totalLoadoutWeight() > 18;
+  return totalLoadoutWeight() > 18 + (state.skills.endurance.level ?? 0) * 1.5;
 }
 
 function effectiveNoise(baseNoise = 0) {
@@ -195,7 +439,8 @@ function removeRaidItem(container, index) {
 }
 
 function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
-  state.energy = Math.max(0, state.energy - energy * (state.hydration < 15 ? 1.5 : 1));
+  const enduranceDiscount = Math.max(0.7, 1 - (state.skills.endurance.level ?? 0) * 0.03);
+  state.energy = Math.max(0, state.energy - energy * enduranceDiscount * (state.hydration < 15 ? 1.5 : 1));
   state.hydration = Math.max(0, state.hydration - hydration);
   const indoorMultiplier = currentBuilding()?.noiseTransmission ?? 1;
   const weightMultiplier = isOverweight() ? 1.65 : 1;
@@ -211,12 +456,22 @@ function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
 }
 
 function restoreAtHideout() {
+  const missingHealth = TOTAL_BODY_HP - totalBodyHealth();
+  const missingHydration = 100 - state.hydration;
+  const missingEnergy = 100 - state.energy;
+  const treatmentCost = Math.ceil((missingHealth * 0.45 + missingHydration * 0.7 + missingEnergy * 0.4) * (1 - (state.facilities.medical ?? 0) * 0.12));
+  if (state.credits < treatmentCost) {
+    log(`資金不足，治療與回補需要 $${treatmentCost}。`, "tag-warn");
+    return;
+  }
+  state.credits -= treatmentCost;
   state.bodyHealth = { ...INITIAL_BODY_HEALTH };
   state.conditions = [];
   state.hydration = 100;
   state.energy = 100;
   state.hp = TOTAL_BODY_HP;
   state.maxHp = TOTAL_BODY_HP;
+  log(`藏身處醫療服務完成，花費 $${treatmentCost}。`, "tag-ok");
   persistHideout();
   render();
 }
@@ -232,8 +487,9 @@ function setHideoutTab(tab) {
     button.classList.toggle("active", button.dataset.hideoutTab === tab);
     button.setAttribute("aria-selected", String(button.dataset.hideoutTab === tab));
   });
-  document.querySelector("#loadoutTab").hidden = tab !== "loadout";
-  document.querySelector("#deployTab").hidden = tab !== "deploy";
+  ["loadout", "shops", "missions", "facilities", "deploy"].forEach((view) => {
+    document.querySelector(`#${view}Tab`).hidden = tab !== view;
+  });
   renderHideout();
 }
 
@@ -265,7 +521,7 @@ function deploy() {
   state.buildingIndex = 0;
   state.raidRig = state.tacticalRig.splice(0, CONTAINER_CAPACITY.tacticalRig);
   state.raidPocket = state.pocket.splice(0, CONTAINER_CAPACITY.pocket);
-  state.raidBag = state.backpack.splice(0, BACKPACK_CAPACITY);
+  state.raidBag = state.backpack.splice(0, CONTAINER_CAPACITY.backpack);
   if (bandage && raidInventoryCount() < totalRaidCapacity() && !allRaidItems().some((item) => item.id === bandage.id)) placeRaidItem(structuredClone(bandage));
   state.noise = effectiveNoise(map.baseNoise);
   state.raidLootPoints = structuredClone(map.lootPoints).map((point) => ({ ...point, searched: false, opened: false }));
@@ -366,7 +622,8 @@ function fireShot(aimed) {
   const opticBonus = state.fieldMods?.optic ? 0.05 : 0;
   const survivalPenalty = (state.energy < 20 ? 0.08 : 0) + (state.hydration < 20 ? 0.08 : 0);
   const conditionPenalty = (state.conditions.includes("Suppressed") ? 0.12 : 0) + (state.conditions.includes("Pain") ? 0.06 : 0) + (state.conditions.includes("Fracture") ? 0.1 : 0);
-  const chance = Math.max(0.1, Math.min(0.94, (aimed ? 0.84 : 0.68) + (equippedItem("primary")?.accuracyModifier ?? 0) + opticBonus - conditionPenalty - (state.enemy.state === "FLANKING" ? 0.1 : 0) - survivalPenalty));
+  const skillBonus = (state.skills.marksmanship.level ?? 0) * 0.015 + (state.facilities.armory ?? 0) * 0.02;
+  const chance = Math.max(0.1, Math.min(0.94, (aimed ? 0.84 : 0.68) + skillBonus + (equippedItem("primary")?.accuracyModifier ?? 0) + opticBonus - conditionPenalty - (state.enemy.state === "FLANKING" ? 0.1 : 0) - survivalPenalty));
   if (Math.random() < chance) {
     const damage = (aimed ? 38 : 26) + (equippedItem("primary")?.damageBonus ?? 0);
     state.enemy.hp = Math.max(0, state.enemy.hp - damage);
@@ -381,8 +638,9 @@ function fireShot(aimed) {
     state.raidMode = "looting";
   } else {
     updateEnemyState();
-    enemyTurn();
   }
+  gainSkillXp("marksmanship", state.enemy ? 2 : 1);
+  if (state.enemy) enemyTurn();
   render();
 }
 
@@ -400,9 +658,10 @@ function lootRoom(pointId) {
   point.searched = true;
   point.opened = true;
   state.searchedLootPoints.push(point.id);
-  addActionCost({ noise: 18, energy: 7, hydration: 4 });
+  addActionCost({ noise: 18 * Math.max(0.65, 1 - (state.skills.scavenging.level ?? 0) * 0.05), energy: 7, hydration: 4 });
   if (state.phase === GamePhase.RAID_RESULT) return;
   const item = weightedLoot(point.lootTable);
+  gainSkillXp("scavenging", 4);
   const placed = item ? placeRaidItem(item) : false;
   log(`${point.name}搜刮完成：${item ? placed ? item.name : "容器已滿" : "沒有找到物資"}（噪音增加）。`);
   if (state.phase === GamePhase.RAID_RESULT) return;
@@ -437,6 +696,7 @@ function moveToBuilding(buildingId) {
   addActionCost({ noise: isOverweight() ? 9 : 5, energy: 12, hydration: 5 });
   if (state.phase === GamePhase.RAID_RESULT) return;
   state.buildingIndex = map.buildings.indexOf(target);
+  gainSkillXp("endurance", 2);
   state.inCover = false;
   log(`移動至 ${target.name}（節點 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
   if (Math.random() < Math.min(0.75, 0.18 + state.noise * 0.006)) {
@@ -515,6 +775,7 @@ function lootDeadEnemy(index) {
   if (state.phase === GamePhase.RAID_RESULT) return;
   state.deadEnemyInventory.splice(index, 1);
   placeRaidItem(item);
+  gainSkillXp("scavenging", 2);
   log(`從敵人背包取得：${item.name}。`, "tag-ok");
   if (state.enemy) enemyTurn();
   if (state.phase !== GamePhase.RAID_RESULT) render();
@@ -680,7 +941,9 @@ async function importSave(file) {
     state.credits = imported.credits;
     state.hp = imported.maxHp;
     state.maxHp = imported.maxHp;
-    state.backpack = imported.backpack.slice(0, BACKPACK_CAPACITY);
+    state.facilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...imported.facilities };
+    CONTAINER_CAPACITY.backpack = BACKPACK_CAPACITY + state.facilities.storage * 2;
+    state.backpack = imported.backpack.slice(0, CONTAINER_CAPACITY.backpack);
     state.tacticalRig = imported.tacticalRig.slice(0, CONTAINER_CAPACITY.tacticalRig);
     state.pocket = imported.pocket.slice(0, CONTAINER_CAPACITY.pocket);
     state.safeBox = imported.safeBox.slice(0, SAFE_CONTAINER_CAPACITY);
@@ -690,6 +953,11 @@ async function importSave(file) {
     state.hydration = imported.hydration;
     state.energy = imported.energy;
     state.conditions = imported.conditions;
+    state.vendorReputation = imported.vendorReputation;
+    state.missions = imported.missions;
+    state.skills = imported.skills;
+    state.market = imported.market ?? {};
+    state.selectedVendor = vendors[0]?.id ?? state.selectedVendor;
     machine.reset(GamePhase.HIDEOUT);
     state.phase = machine.phase;
     state.buildingIndex = 0;
@@ -786,7 +1054,7 @@ function renderLoadout() {
   inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
     { label: "存倉", handler: () => storeContainerItem("pocket", index) }
   ]));
-  inventory.append(inventoryGroup("Backpack", state.backpack, `${state.backpack.length}/${BACKPACK_CAPACITY} slots`, (item, index) => [
+  inventory.append(inventoryGroup("Backpack", state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, (item, index) => [
     { label: "存入倉庫", handler: () => storeBackpackItem(index) }
   ]));
   inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
@@ -812,6 +1080,17 @@ function renderHealthStats(parent, weight) {
   conditions.className = "condition-list";
   conditions.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
   health.append(conditions);
+  appendSectionLabel(health, "SKILLS");
+  const skillLabels = [["marksmanship", "射擊／後座力控制"], ["scavenging", "搜刮與匿蹤"], ["endurance", "負重與耐力"]];
+  skillLabels.forEach(([id, label]) => {
+    const skill = state.skills[id];
+    const row = document.createElement("div");
+    row.className = "skill-row";
+    const title = document.createElement("span");
+    title.textContent = `${label} · Lv.${skill.level}`;
+    row.append(title, statusMetric("XP", skill.xp, 100));
+    health.append(row);
+  });
 }
 
 function renderStorage() {
@@ -893,7 +1172,7 @@ function renderDeploy() {
     ["負重", `${totalLoadoutWeight().toFixed(1)} kg${isOverweight() ? " · 超重" : ""}`],
     ["Total HP", `${totalBodyHealth()}/${TOTAL_BODY_HP}${state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0 ? " · 無法部署" : ""}`],
     ["Tactical Rig / Pocket", `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} · ${state.pocket.length}/${CONTAINER_CAPACITY.pocket} 格`],
-    ["背包", `${state.backpack.length}/${BACKPACK_CAPACITY} 格`],
+    ["背包", `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} 格`],
     ["安全箱", `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} 格（陣亡保留）`],
     ["預計噪音基線", `${map.baseNoise}`],
     ["撤離倒數", `${map.extractTurns} 回合`]
@@ -914,6 +1193,9 @@ function renderDeploy() {
 function renderHideout() {
   renderLoadout();
   renderStorage();
+  renderVendorShop();
+  renderMissions();
+  renderFacilities();
   renderDeploy();
 }
 

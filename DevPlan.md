@@ -163,13 +163,13 @@
 * 目標：讓玩家有長期經營動機，形成「出局賺資源 → 回城升級與買裝」的循環。
 * 實作項目：
   * `HIDEOUT / shops` 三欄佈局：
-    * `left-vendors shop`（多類型商人、買賣與動態溢價）+ `middle-trade`（以物易物 Barter）+ `right-storage`（`storage-bridge`，僅供賣出或轉入 Stash）
+    * ✅ `left-vendors shop`（多類型商人、買賣與動態溢價）+ `middle-trade`（以物易物 Barter）+ `right-storage`（`storage-bridge`，僅供賣出或轉入 Stash）
   * `HIDEOUT / missions`（`task` 分頁）：
-    * 實作商人委託 Tasks（進度追蹤、好感度解鎖高階商品、獎勵交付）
+    * ✅ 商人委託 Tasks（Stash 物品進度、聲望解鎖高階商品、獎勵交付）
   * `hideout / buildings`：
-    * 設施升級樹：醫療站、軍械庫／工作台、倉庫擴容、情報中心
+    * ✅ 設施升級樹：醫療站、軍械庫、倉庫擴容、情報中心
   * `character / skill`：
-    * 實作射擊／後座力控制、搜刮與匿蹤、負重與耐力熟練度成長
+    * ✅ 射擊／後座力控制、搜刮與匿蹤、負重與耐力熟練度成長
 
 ---
 
@@ -195,6 +195,8 @@ stats：missing 水分（Hydration）、能量（Energy）
 character loadout :missing 主武器（Back）、戰（Melee）
 inventory missing：Tactical Rig、Pocket
 stat bar should have different color
-put in save container button not working
+put in save container button and use button durin rais not working
 cant skip loaction , stick on not having cards
 sort inventory
+no need to switch combat and looting
+tacktical retrat shold just leav the location
