@@ -1,8 +1,8 @@
 import "./styles.css";
-import items from "../items.json";
-import enemies from "../enemies.json";
-import maps from "../maps.json";
-import lootTables from "../lootTables.json";
+import items from "../data/items.json";
+import enemies from "../data/enemies.json";
+import maps from "../data/maps.json";
+import lootTables from "../data/lootTables.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
 

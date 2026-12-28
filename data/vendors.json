@@ -1,0 +1,17 @@
+[
+  {
+    "id": "quartermaster",
+    "name": "軍需官",
+    "buyCategoryPremium": {
+      "material": 1.1,
+      "valuable": 0.85
+    }
+  },
+  {
+    "id": "medic",
+    "name": "戰地醫師",
+    "buyCategoryPremium": {
+      "medical": 1.25
+    }
+  }
+]

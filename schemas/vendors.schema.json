@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vendors",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "buyCategoryPremium"],
+    "properties": {
+      "id": { "type": "string", "minLength": 1 },
+      "name": { "type": "string", "minLength": 1 },
+      "buyCategoryPremium": {
+        "type": "object",
+        "properties": {
+          "weapon": { "type": "number", "minimum": 0 },
+          "ammo": { "type": "number", "minimum": 0 },
+          "medical": { "type": "number", "minimum": 0 },
+          "tactical": { "type": "number", "minimum": 0 },
+          "valuable": { "type": "number", "minimum": 0 },
+          "material": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false
+  }
+}

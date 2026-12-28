@@ -33,7 +33,7 @@ npm run build
 - `src/stateMachine.js`：遊戲階段轉換
 - `src/saveManager.js`：存檔、遷移、匯入／匯出
 - `src/styles.css`：介面樣式
-- 根目錄 JSON：目前使用的物品、敵人、地圖與掉落表資料
-- `schemas/`：上述 JSON 資料的格式定義
+- `data/`：物品、敵人、地圖、掉落表與商人等遊戲資料
+- `schemas/`：`data/` 中 JSON 資料的格式定義（JSON Schema）
 - `index.html`、`vite.config.js`、`package.json`：Vite 應用程式入口與建置設定
 - `.github/workflows/deploy.yml`：GitHub Pages 自動部署
