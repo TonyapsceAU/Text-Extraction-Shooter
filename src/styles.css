@@ -120,7 +120,21 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .status-energy .status-bar span { background: #e9b65c; }
 .status-noise .status-bar span { background: #ba79d5; }
 .status-copy { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: 10px; }
-.body-health-list { display: grid; gap: 9px; }
+.paper-doll-health { display: grid; grid-template-columns: minmax(76px, .7fr) minmax(108px, 1.3fr); align-items: center; gap: 10px; }
+.paper-doll-figure { display: block; width: 100%; max-height: 270px; }
+.paper-doll-segment { stroke: #11181a; stroke-width: 5; stroke-linejoin: round; }
+.health-good.paper-doll-segment { fill: #18c957; }
+.health-warn.paper-doll-segment { fill: #e9b65c; }
+.health-critical.paper-doll-segment { fill: #e66c62; }
+.paper-doll-health-list { display: grid; gap: 6px; }
+.paper-doll-part { min-width: 0; display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
+.paper-doll-part strong { color: var(--text); font-size: 9px; font-variant-numeric: tabular-nums; }
+.paper-doll-swatch { width: 7px; height: 7px; border-radius: 2px; }
+.paper-doll-swatch.health-good { background: #18c957; }
+.paper-doll-swatch.health-warn { background: #e9b65c; }
+.paper-doll-swatch.health-critical { background: #e66c62; }
+.raid-health-total { display: flex; justify-content: space-between; margin-bottom: 12px; padding: 9px 10px; background: var(--panel-raised); border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 10px; }
+.raid-health-total strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .condition-list { margin-top: 12px; padding: 9px 10px; background: #e9b65c0d; border: 1px solid #e9b65c2b; border-radius: 7px; color: var(--warn); font-size: 9px; line-height: 1.5; }
 .recovery-button { width: 100%; margin-top: 12px; }
 .vendor-picker { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; }

@@ -220,7 +220,6 @@ sort inventory
 enemies should have same health mechanic as player
 add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
-✅ In-raid right character panel can switch between Status and Loadout and equip carried items.
 better storage ui/ stack or grid
 the invertory's Tactical Rig and Backpack should also show the rig and bag 's name character equiped
-combine both design of the character-pannel from in-raid and hideout 
+combine both design of the character-pannel from in-raid and hideout and ues it in both  in-raid and hideout 
