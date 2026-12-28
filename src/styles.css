@@ -63,6 +63,11 @@ h1, h2, h3, p { margin-top: 0; }
 .equipment-row span:first-child, .item-row span:first-child { color: var(--muted); }
 .item-row .item-name { flex: 1; min-width: 0; color: var(--text) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-meta { color: var(--muted); white-space: nowrap; }
+.drag-source { cursor: grab; }
+.drag-source:active { cursor: grabbing; }
+.drop-target { transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.drop-target-active { border-color: var(--accent) !important; background-color: #1c2921 !important; box-shadow: inset 0 0 0 1px #b7d36b55; }
+.drag-drop-hint { margin: -5px 0 12px; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .inventory-group { padding: 12px 0; border-top: 1px solid var(--line); }
 .inventory-group:first-child { border-top: 0; padding-top: 0; }
 .inventory-group-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 11px; font-weight: 650; }

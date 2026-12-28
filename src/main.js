@@ -1160,19 +1160,20 @@ function storeContainerItem(container, index) {
   render();
 }
 
-function equipFromStash(index) {
-  const candidate = state.stash[index];
+function equipInventoryItem(container, index) {
+  const candidate = state[container]?.[index];
   if (!candidate?.equipmentSlot) return;
   const slot = candidate.equipmentSlot;
   if (slot === "tacticalRig" || slot === "backpack") {
     const capacity = (candidate.slots ?? 0) + (slot === "backpack" ? (state.facilities.storage ?? 0) * 2 : 0);
-    if (state[slot].length > capacity) {
+    const removedFromContainer = container === slot ? 1 : 0;
+    if (state[slot].length - removedFromContainer > capacity) {
       log(`先收起 ${slot === "tacticalRig" ? "戰術胸掛" : "背包"}內多出的物品，才能更換裝備。`, "tag-warn");
       return;
     }
   }
   const previousId = state.equipment[slot];
-  const [item] = state.stash.splice(index, 1);
+  const [item] = state[container].splice(index, 1);
   if (previousId) {
     const previous = items.find((entry) => entry.id === previousId);
     if (previous) state.stash.push(structuredClone(previous));
@@ -1183,8 +1184,12 @@ function equipFromStash(index) {
   render();
 }
 
-function unequipContainerGear(slot) {
-  if (state[slot].length) {
+function equipFromStash(index) {
+  equipInventoryItem("stash", index);
+}
+
+function unequipEquipment(slot) {
+  if ((slot === "tacticalRig" || slot === "backpack") && state[slot].length) {
     log("請先清空容器，再卸下裝備。", "tag-warn");
     return;
   }
@@ -1193,6 +1198,86 @@ function unequipContainerGear(slot) {
   state.equipment[slot] = null;
   state.stash.push(structuredClone(item));
   updateContainerCapacities();
+  persistHideout();
+  render();
+}
+
+function moveDraggedItem(source, destination) {
+  if (!source || !destination) return;
+  const hideoutContainers = ["tacticalRig", "pocket", "backpack", "safeBox"];
+
+  if (destination.kind === "equipment") {
+    if (source.kind === "raidContainer") {
+      if (!["raidRig", "raidPocket", "raidBag"].includes(source.container)) return;
+      const container = getRaidContainer(source.container);
+      const item = container?.[source.index];
+      if (state.phase === GamePhase.IN_RAID && state.raidCharacterTab === "loadout" && item) {
+        if (item.equipmentSlot === destination.slot) equipFromRaidInventory(source.container, source.index);
+        else log("此物品與目標裝備槽不相符。", "tag-warn");
+      }
+      return;
+    }
+    if (state.phase !== GamePhase.HIDEOUT
+      || !["stash", "container"].includes(source.kind)
+      || (source.kind === "container" && !hideoutContainers.includes(source.container))) return;
+    const sourceContainer = source.kind === "stash" ? "stash" : source.container;
+    const item = state[sourceContainer]?.[source.index];
+    if (item) {
+      if (item.equipmentSlot === destination.slot) equipInventoryItem(sourceContainer, source.index);
+      else log("此物品與目標裝備槽不相符。", "tag-warn");
+    }
+    return;
+  }
+
+  if (state.phase !== GamePhase.HIDEOUT) return;
+  const sourceEquipment = source.kind === "equipment" && EQUIPMENT_SLOTS.some(([slot]) => slot === source.slot);
+  const sourceContainer = source.kind === "stash" ? "stash"
+    : source.kind === "container" && hideoutContainers.includes(source.container) ? source.container : null;
+  if (!sourceEquipment && (!sourceContainer || !Number.isInteger(source.index))) return;
+
+  if (destination.kind === "stash") {
+    if (sourceContainer === "stash") return;
+    if (sourceEquipment) {
+      if ((source.slot === "tacticalRig" || source.slot === "backpack") && state[source.slot].length) {
+        log("請先清空容器，再卸下裝備。", "tag-warn");
+        return;
+      }
+      const item = equippedItem(source.slot);
+      if (!item) return;
+      state.equipment[source.slot] = null;
+      state.stash.push(structuredClone(item));
+      updateContainerCapacities();
+    } else {
+      const [item] = state[sourceContainer].splice(source.index, 1);
+      if (!item) return;
+      state.stash.push(item);
+    }
+  } else if (destination.kind === "container" && hideoutContainers.includes(destination.container)) {
+    if (sourceContainer === destination.container) return;
+    if (sourceEquipment && source.slot === destination.container) return;
+    const target = state[destination.container];
+    if (target.length >= CONTAINER_CAPACITY[destination.container]) {
+      log("此容器已滿，無法放入物品。", "tag-warn");
+      return;
+    }
+    if (sourceEquipment) {
+      if ((source.slot === "tacticalRig" || source.slot === "backpack") && state[source.slot].length) {
+        log("請先清空容器，再卸下裝備。", "tag-warn");
+        return;
+      }
+      const item = equippedItem(source.slot);
+      if (!item) return;
+      state.equipment[source.slot] = null;
+      target.push(structuredClone(item));
+      updateContainerCapacities();
+    } else {
+      const [item] = state[sourceContainer].splice(source.index, 1);
+      if (!item) return;
+      target.push(item);
+    }
+  } else {
+    return;
+  }
   persistHideout();
   render();
 }
@@ -1299,9 +1384,46 @@ function makeButton(label, handler, { disabled = false, className = "small-butto
   return button;
 }
 
-function itemRow(item, actions = []) {
+function setDragSource(element, source) {
+  element.draggable = true;
+  element.classList.add("drag-source");
+  element.addEventListener("dragstart", (event) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", JSON.stringify(source));
+  });
+  element.addEventListener("dragend", () => {
+    document.querySelectorAll(".drop-target-active").forEach((target) => target.classList.remove("drop-target-active"));
+  });
+}
+
+function setDropTarget(element, destination) {
+  element.classList.add("drop-target");
+  element.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    element.classList.add("drop-target-active");
+  });
+  element.addEventListener("dragleave", (event) => {
+    if (!element.contains(event.relatedTarget)) element.classList.remove("drop-target-active");
+  });
+  element.addEventListener("drop", (event) => {
+    event.preventDefault();
+    element.classList.remove("drop-target-active");
+    let source;
+    try {
+      source = JSON.parse(event.dataTransfer.getData("text/plain"));
+    } catch (error) {
+      log(`無法移動物品：${error.message}`, "tag-warn");
+      return;
+    }
+    moveDraggedItem(source, destination);
+  });
+}
+
+function itemRow(item, actions = [], dragSource = null) {
   const row = document.createElement("div");
   row.className = "item-row";
+  if (dragSource) setDragSource(row, dragSource);
   row.title = [
     item.category,
     item.weight !== undefined ? `${item.weight} kg` : null,
@@ -1346,16 +1468,16 @@ function renderLoadout() {
   const backpackName = equippedItem("backpack")?.name ?? "未裝備";
   inventory.append(inventoryGroup(`Tactical Rig · ${rigName}`, state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, (item, index) => [
     { label: "存倉", handler: () => storeContainerItem("tacticalRig", index) }
-  ]));
+  ], (item, index) => ({ kind: "container", container: "tacticalRig", index }), { kind: "container", container: "tacticalRig" }));
   inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
     { label: "存倉", handler: () => storeContainerItem("pocket", index) }
-  ]));
+  ], (item, index) => ({ kind: "container", container: "pocket", index }), { kind: "container", container: "pocket" }));
   inventory.append(inventoryGroup(`Backpack · ${backpackName}`, state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, (item, index) => [
     { label: "存入倉庫", handler: () => storeBackpackItem(index) }
-  ]));
+  ], (item, index) => ({ kind: "container", container: "backpack", index }), { kind: "container", container: "backpack" }));
   inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
     { label: "轉入倉庫", handler: moveSafeBoxToStash }
-  ]));
+  ], (item, index) => ({ kind: "container", container: "safeBox", index }), { kind: "container", container: "safeBox" }));
 }
 
 function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
@@ -1376,9 +1498,15 @@ function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
     const capacity = slot === "tacticalRig" || slot === "backpack" ? CONTAINER_CAPACITY[slot] : null;
     slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
     row.append(slotLabel, slotValue);
-    if (state.phase === GamePhase.HIDEOUT && capacity !== null && item) {
-      row.append(makeButton("卸下", () => unequipContainerGear(slot), {
-        disabled: state[slot].length > 0
+    const canManageEquipment = state.phase === GamePhase.HIDEOUT
+      || (state.phase === GamePhase.IN_RAID && state.raidCharacterTab === "loadout");
+    if (canManageEquipment) {
+      setDropTarget(row, { kind: "equipment", slot });
+    }
+    if (state.phase === GamePhase.HIDEOUT && item) {
+      setDragSource(row, { kind: "equipment", slot });
+      row.append(makeButton("卸下", () => unequipEquipment(slot), {
+        disabled: (slot === "tacticalRig" || slot === "backpack") && state[slot].length > 0
       }));
     }
     equipmentList.append(row);
@@ -1473,10 +1601,11 @@ function renderStorage() {
   const list = document.createElement("div");
   list.className = "item-list";
   if (!state.stash.length) list.textContent = "倉庫尚無戰利品";
+  setDropTarget(group, { kind: "stash" });
   state.stash.forEach((item, index) => list.append(itemRow(item, [
     ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index) }] : []),
     { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) }
-  ])));
+  ], { kind: "stash", index })));
   group.append(list);
   container.append(group);
   container.append(makeButton("存入全部背包物品", storeAllBackpack, {
@@ -1635,7 +1764,7 @@ function renderRaidInventory() {
       if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useBandage({ container: key, index }), disabled: item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding") });
       actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= SAFE_CONTAINER_CAPACITY });
       return actions;
-    });
+    }, loadoutSelected ? (item, index) => ({ kind: "raidContainer", container: key, index }) : null);
     inventory.append(group);
   });
   inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`));
@@ -1840,9 +1969,10 @@ function statusMetric(label, current, max) {
   return wrapper;
 }
 
-function inventoryGroup(title, entries, count, actionsForItem = null) {
+function inventoryGroup(title, entries, count, actionsForItem = null, dragSourceForItem = null, dropDestination = null) {
   const group = document.createElement("section");
   group.className = "inventory-group";
+  if (dropDestination) setDropTarget(group, dropDestination);
   const heading = document.createElement("div");
   heading.className = "inventory-group-heading";
   heading.innerHTML = "<span></span><small></small>";
@@ -1851,7 +1981,11 @@ function inventoryGroup(title, entries, count, actionsForItem = null) {
   const list = document.createElement("div");
   list.className = "item-list";
   if (!entries.length) list.textContent = "空";
-  entries.forEach((item, index) => list.append(itemRow(item, actionsForItem?.(item, index) ?? [])));
+  entries.forEach((item, index) => list.append(itemRow(
+    item,
+    actionsForItem?.(item, index) ?? [],
+    dragSourceForItem?.(item, index) ?? null
+  )));
   group.append(heading, list);
   return group;
 }
