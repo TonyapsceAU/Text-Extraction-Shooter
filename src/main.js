@@ -1020,23 +1020,26 @@ function holdExtract() {
 }
 
 function moveToSafeBox(index) {
-  const source = index.container ?? "backpack";
+  const location = typeof index === "object" ? index : { container: "raidBag", index };
+  const source = getRaidContainer(location.container);
+  const itemIndex = Number.isInteger(location.index) ? location.index : 0;
   if (state.safeBox.length >= SAFE_CONTAINER_CAPACITY) return;
-  const [item] = getRaidContainer(source).splice(index.index ?? index, 1);
+  const [item] = source.splice(itemIndex, 1);
   if (!item) return;
   state.safeBox.push(item);
   addActionCost({ noise: 1, energy: 2, hydration: 1 });
+  persistHideout();
   if (state.phase === GamePhase.RAID_RESULT) return;
   log(`${item.name} 已放入安全箱；陣亡時仍會保留。`, "tag-ok");
   if (state.enemy) enemyTurn();
-  if (state.phase === GamePhase.RAID_RESULT) return;
-  render();
+  persistHideout();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
 function useBandage(index) {
-  const container = index.container ?? "backpack";
-  const itemIndex = index.index ?? index;
-  const bag = getRaidContainer(container);
+  const location = typeof index === "object" ? index : { container: "raidBag", index };
+  const bag = getRaidContainer(location.container);
+  const itemIndex = Number.isInteger(location.index) ? location.index : 0;
   const item = bag[itemIndex];
   if (!item || (!item.heal && !item.hydrationRestore && !item.energyRestore)) return;
   if (item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding")) return;
@@ -1045,7 +1048,12 @@ function useBandage(index) {
   if (used.heal) {
     const injured = BODY_PARTS.filter(([id]) => state.bodyHealth[id] < BODY_PARTS.find((part) => part[0] === id)[2]);
     let remaining = used.heal;
-    for (const [id, , max] of injured.sort((a, b) => state.bodyHealth[a[0]] / BODY_PARTS.find((part) => part[0] === a[0])[2] - state.bodyHealth[b[0]] / BODY_PARTS.find((part) => part[0] === b[0])[2])) {
+    injured.sort((a, b) => {
+      const maxA = a[2];
+      const maxB = b[2];
+      return state.bodyHealth[a[0]] / maxA - state.bodyHealth[b[0]] / maxB;
+    });
+    for (const [id, , max] of injured) {
       const restored = Math.min(remaining, max - state.bodyHealth[id]);
       state.bodyHealth[id] += restored;
       remaining -= restored;
@@ -1058,8 +1066,10 @@ function useBandage(index) {
   if (used.energyRestore) state.energy = Math.min(100, state.energy + used.energyRestore);
   if (used.hydrationRestore || used.energyRestore) log(`使用${used.name}，補充生存狀態。`, "tag-ok");
   addActionCost({ noise: 0, energy: 2, hydration: 1 });
+  persistHideout();
   if (state.phase === GamePhase.RAID_RESULT) return;
   if (state.enemy) enemyTurn();
+  persistHideout();
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
@@ -1703,5 +1713,3 @@ window.addEventListener("keydown", (event) => {
   else if (key === "m" && state.phase === GamePhase.IN_RAID && !state.enemy) advanceBuilding();
   else if (key === "e" && state.phase === GamePhase.EXTRACTING) holdExtract();
 });
-
-render();
