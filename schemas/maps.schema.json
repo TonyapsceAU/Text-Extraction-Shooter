@@ -4,16 +4,45 @@
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["id", "name", "risk", "sectors", "baseNoise", "extractTurns", "spawnPoints", "exits"],
+    "required": ["id", "name", "risk", "baseNoise", "extractTurns", "spawnPoints", "exits", "buildings", "lootPoints"],
     "properties": {
       "id": { "type": "string" },
       "name": { "type": "string" },
       "risk": { "enum": ["low", "medium", "high"] },
-      "sectors": { "type": "integer", "minimum": 1 },
       "baseNoise": { "type": "integer", "minimum": 0 },
       "extractTurns": { "type": "integer", "minimum": 1 },
       "spawnPoints": { "type": "array", "items": { "type": "string" } },
-      "exits": { "type": "array", "items": { "type": "string" } }
+      "exits": { "type": "array", "items": { "type": "string" } },
+      "buildings": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 5,
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "type"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "type": { "enum": ["indoor", "outdoor"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "lootPoints": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "buildingId", "lootTable"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "buildingId": { "type": "string" },
+            "lootTable": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      }
     },
     "additionalProperties": false
   }

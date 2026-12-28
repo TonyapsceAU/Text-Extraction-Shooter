@@ -1,24 +1,28 @@
 import "./styles.css";
 import items from "../data/items.json";
-import enemies from "../data/enemies.json";
 import maps from "../data/maps.json";
 import lootTables from "../data/lootTables.json";
+import enemyTemplates from "../data/enemies.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
 
 const saveManager = new SaveManager();
 const persisted = saveManager.load();
 const machine = new GameStateMachine();
+const map = maps[0];
+const scavenger = enemyTemplates.find((enemy) => enemy.id === "scavenger") ?? enemyTemplates[0];
+const BACKPACK_CAPACITY = 5;
 
 const state = {
   ...persisted,
   phase: machine.phase,
-  sector: 0,
+  buildingIndex: 0,
   noise: 0,
   extractTurnsLeft: 0,
   enemy: null,
   raidBag: [],
-  raidResult: null
+  raidResult: null,
+  searchedLootPoints: []
 };
 
 function log(message, cls = "") {
@@ -32,18 +36,21 @@ function log(message, cls = "") {
 
 function weightedLoot(tableId) {
   const table = lootTables.tables.find((entry) => entry.id === tableId);
+  if (!table?.entries?.length) return null;
   const roll = Math.random() * table.entries.reduce((sum, entry) => sum + entry.weight, 0);
   let cursor = 0;
   for (const entry of table.entries) {
     cursor += entry.weight;
-    if (roll < cursor) return structuredClone(items.find((item) => item.id === entry.itemId));
+    if (roll < cursor) {
+      const item = items.find((candidate) => candidate.id === entry.itemId);
+      return item ? structuredClone(item) : null;
+    }
   }
   return null;
 }
 
 function spawnEnemy() {
-  const template = enemies[Math.floor(Math.random() * enemies.length)];
-  return { ...template, hp: template.maxHp };
+  return { ...scavenger, hp: scavenger.maxHp };
 }
 
 function persistHideout() {
@@ -64,13 +71,15 @@ function setPhase(phase) {
 function deploy() {
   setPhase(GamePhase.IN_RAID);
   state.hp = state.maxHp;
-  state.sector = 1;
-  state.noise = maps[0].baseNoise;
-  state.raidBag = [];
-  state.enemy = Math.random() < 0.45 ? spawnEnemy() : null;
+  state.buildingIndex = 0;
+  state.noise = map.baseNoise;
+  state.raidBag = [structuredClone(items.find((item) => item.id === "bandage"))].filter(Boolean);
+  state.searchedLootPoints = [];
+  state.enemy = null;
   state.raidResult = null;
-  log(`=== 部署進入：${maps[0].name}（扇區 1/3）===`, "tag-ok");
-  if (state.enemy) log(`遭遇 ${state.enemy.name}（HP ${state.enemy.hp}）！`, "tag-warn");
+  const spawn = map.spawnPoints[Math.floor(Math.random() * map.spawnPoints.length)];
+  log(`=== 部署進入：${map.name} ===`, "tag-ok");
+  log(`出生位置：${spawn}。配裝：制式步槍、止血繃帶 1 個（背包 ${BACKPACK_CAPACITY} 格）。`);
   render();
 }
 
@@ -89,11 +98,10 @@ function enemyTurn() {
 function finishRaid(extracted) {
   if (extracted) {
     const gained = state.raidBag.reduce((sum, item) => sum + item.value, 0);
-    state.credits += gained;
     state.stash.push(...state.raidBag);
-    state.raidResult = { extracted: true, gained, lost: 0 };
+    state.raidResult = { extracted: true, gained, lost: 0, items: state.raidBag.map((item) => item.name) };
   } else {
-    state.raidResult = { extracted: false, gained: 0, lost: state.raidBag.length };
+    state.raidResult = { extracted: false, gained: 0, lost: state.raidBag.length, items: state.raidBag.map((item) => item.name) };
   }
   state.raidBag = [];
   state.enemy = null;
@@ -115,8 +123,11 @@ function fireShot(aimed) {
   }
   if (state.enemy.hp <= 0) {
     const drop = weightedLoot(state.enemy.lootTable);
-    if (drop) state.raidBag.push(drop);
-    log(`${state.enemy.name} 已清除。${drop ? ` 撿到：${drop.name}。` : ""}`, "tag-ok");
+    if (drop && state.raidBag.length < BACKPACK_CAPACITY) state.raidBag.push(drop);
+    const dropMessage = drop
+      ? state.raidBag.includes(drop) ? ` 撿到：${drop.name}。` : ` 背包已滿，未能拾取 ${drop.name}。`
+      : "";
+    log(`${state.enemy.name} 已清除。${dropMessage}`, "tag-ok");
     state.enemy = null;
   } else {
     enemyTurn();
@@ -125,31 +136,43 @@ function fireShot(aimed) {
 }
 
 function lootRoom() {
+  const point = map.lootPoints.find((lootPoint) => lootPoint.buildingId === currentBuilding().id);
+  if (!point || state.searchedLootPoints.includes(point.id)) return;
+  if (state.raidBag.length >= BACKPACK_CAPACITY) {
+    log("背包已滿，先整理物資或前往下一個建築。", "tag-warn");
+    return;
+  }
+  state.searchedLootPoints.push(point.id);
   state.noise += 18;
-  const item = weightedLoot("container_common");
+  const item = weightedLoot(point.lootTable);
   if (item) state.raidBag.push(item);
-  log(`搜刮箱子獲得：${item?.name ?? "無"}（噪音 +18）。`);
-  if (Math.random() < 0.25 + state.noise * 0.004) {
+  log(`${point.name}搜刮完成：${item?.name ?? "沒有找到物資"}（噪音 +18）。`);
+  if (Math.random() < 0.3 + state.noise * 0.003) {
     state.enemy = spawnEnemy();
     log(`翻找引來了 ${state.enemy.name}！`, "tag-warn");
   }
   render();
 }
 
-function advanceSector() {
-  if (state.sector < maps[0].sectors) {
-    state.sector += 1;
+function currentBuilding() {
+  return map.buildings[state.buildingIndex];
+}
+
+function advanceBuilding() {
+  if (state.buildingIndex < map.buildings.length - 1) {
+    state.buildingIndex += 1;
     state.noise = Math.max(0, state.noise - 10);
-    log(`推進至扇區 ${state.sector}/${maps[0].sectors}。`);
-    if (Math.random() < 0.55) {
+    log(`抵達：${currentBuilding().name}（區域 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
+    if (Math.random() < 0.45) {
       state.enemy = spawnEnemy();
       log(`前方出現 ${state.enemy.name}！`, "tag-warn");
     }
   } else {
     setPhase(GamePhase.EXTRACTING);
-    state.extractTurnsLeft = maps[0].extractTurns;
-    log(`抵達撤離信標！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
-    if (Math.random() < 0.65) {
+    state.extractTurnsLeft = map.extractTurns;
+    const exit = map.exits[Math.floor(Math.random() * map.exits.length)];
+    log(`抵達撤離點：${exit}！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
+    if (Math.random() < 0.55) {
       state.enemy = spawnEnemy();
       log(`撤離點遭到 ${state.enemy.name} 伏擊！`, "tag-danger");
     }
@@ -166,16 +189,54 @@ function holdExtract() {
   render();
 }
 
-function moveFirstToSafe() {
-  if (!state.raidBag.length || state.safeBox.length >= 1) return;
-  state.safeBox.push(state.raidBag.shift());
-  log("已將 1 件戰利品存入保險箱。", "tag-ok");
+function moveToSafeBox(index) {
+  if (state.safeBox.length >= 1 || !state.raidBag[index]) return;
+  state.safeBox.push(state.raidBag.splice(index, 1)[0]);
+  log("已將 1 件物品放入保險箱；陣亡時仍會保留。", "tag-ok");
+  render();
+}
+
+function useBandage(index) {
+  const bandage = state.raidBag[index];
+  if (!bandage?.heal || state.hp >= state.maxHp) return;
+  const healed = Math.min(bandage.heal, state.maxHp - state.hp);
+  state.hp += healed;
+  state.raidBag.splice(index, 1);
+  log(`使用止血繃帶，恢復 ${healed} HP。`, "tag-ok");
+  if (state.enemy) enemyTurn();
+  render();
+}
+
+function sellStashItem(index) {
+  const [item] = state.stash.splice(index, 1);
+  if (!item) return;
+  state.credits += item.value;
+  log(`出售 ${item.name}，收入 $${item.value}。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+function moveSafeBoxToStash() {
+  if (!state.safeBox.length) return;
+  const item = state.safeBox.shift();
+  state.stash.push(item);
+  log(`${item.name} 已從保險箱轉入倉庫。`, "tag-ok");
+  persistHideout();
+  render();
+}
+
+function sellSafeBoxItem() {
+  const [item] = state.safeBox.splice(0, 1);
+  if (!item) return;
+  state.credits += item.value;
+  log(`出售保險箱物品 ${item.name}，收入 $${item.value}。`, "tag-ok");
+  persistHideout();
   render();
 }
 
 function returnToHideout() {
   setPhase(GamePhase.HIDEOUT);
-  state.sector = 0;
+  state.buildingIndex = 0;
   state.noise = 0;
   state.extractTurnsLeft = 0;
   persistHideout();
@@ -183,6 +244,7 @@ function returnToHideout() {
 }
 
 function downloadSave() {
+  persistHideout();
   const blob = new Blob([saveManager.exportJson(saveManager.load())], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -197,7 +259,20 @@ async function importSave(file) {
   try {
     const imported = saveManager.importJson(await file.text());
     saveManager.save(imported);
-    Object.assign(state, imported);
+    state.credits = imported.credits;
+    state.hp = imported.maxHp;
+    state.maxHp = imported.maxHp;
+    state.safeBox = imported.safeBox.slice(0, 1);
+    state.stash = imported.stash;
+    machine.reset(GamePhase.HIDEOUT);
+    state.phase = machine.phase;
+    state.buildingIndex = 0;
+    state.noise = 0;
+    state.extractTurnsLeft = 0;
+    state.raidBag = [];
+    state.enemy = null;
+    state.raidResult = null;
+    persistHideout();
     log("存檔匯入成功。", "tag-ok");
   } catch (error) {
     log(`存檔匯入失敗：${error.message}`, "tag-danger");
@@ -206,18 +281,79 @@ async function importSave(file) {
 }
 
 function render() {
+  const location = state.phase === GamePhase.IN_RAID ? currentBuilding().name : "—";
+  const canManageStorage = state.phase === GamePhase.HIDEOUT || state.phase === GamePhase.RAID_RESULT;
   document.querySelector("#hud").innerHTML = `
     <span>階段：<strong>${state.phase}</strong></span>
     <span>HP：<strong>${state.hp}/${state.maxHp}</strong></span>
-    <span>扇區：<strong>${state.sector}/${maps[0].sectors}</strong></span>
+    <span>區域：<strong>${state.phase === GamePhase.IN_RAID ? `${state.buildingIndex + 1}/${map.buildings.length}` : "—"}</strong></span>
     <span>噪音：<strong>${state.noise}</strong></span>
     <span>資金：<strong>$${state.credits}</strong></span>
   `;
-  document.querySelector("#stashView").innerHTML = `
-    <div>保險箱（上限 1）：${state.safeBox.map((item) => item.name).join(", ") || "空"}</div>
-    <div style="margin-top:6px;">戰局背包：${state.raidBag.map((item) => item.name).join(", ") || "空"}</div>
-    <div style="margin-top:6px;">藏身處累計：${state.stash.length} 件</div>
-  `;
+  const locationView = document.querySelector("#locationView");
+  locationView.textContent = state.phase === GamePhase.IN_RAID
+    ? `${location} · ${state.searchedLootPoints.length} / ${map.lootPoints.length} 搜刮點已搜索`
+    : state.phase === GamePhase.EXTRACTING
+      ? `撤離倒數：${state.extractTurnsLeft} 回合`
+      : `地圖：${map.name} · ${map.buildings.length} 個建築節點`;
+
+  const stashView = document.querySelector("#stashView");
+  stashView.replaceChildren();
+  const safeBoxSection = document.createElement("section");
+  safeBoxSection.className = "inventory-section";
+  safeBoxSection.innerHTML = "<strong>保險箱 <small>1 格</small></strong>";
+  const safeBoxItems = document.createElement("div");
+  safeBoxItems.className = "item-list";
+  if (!state.safeBox.length) safeBoxItems.textContent = "空";
+  state.safeBox.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.name} · $${item.value}`;
+    row.append(label);
+    if (canManageStorage) row.append(makeSmallButton("轉入倉庫", moveSafeBoxToStash), makeSmallButton("出售", sellSafeBoxItem));
+    safeBoxItems.append(row);
+  });
+  safeBoxSection.append(safeBoxItems);
+
+  const raidSection = document.createElement("section");
+  raidSection.className = "inventory-section";
+  raidSection.innerHTML = `<strong>戰局背包 <small>${state.raidBag.length}/${BACKPACK_CAPACITY}</small></strong>`;
+  const raidItems = document.createElement("div");
+  raidItems.className = "item-list";
+  if (!state.raidBag.length) raidItems.textContent = "空";
+  state.raidBag.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.name} · $${item.value}`;
+    row.append(label);
+    if (item.heal) row.append(makeSmallButton("使用", () => useBandage(index), state.hp >= state.maxHp));
+    if (state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING) {
+      row.append(makeSmallButton("放保險箱", () => moveToSafeBox(index), state.safeBox.length >= 1));
+    }
+    raidItems.append(row);
+  });
+  raidSection.append(raidItems);
+
+  const stashSection = document.createElement("section");
+  stashSection.className = "inventory-section";
+  stashSection.innerHTML = `<strong>倉庫 <small>${state.stash.length} 件 · $${state.credits}</small></strong>`;
+  const stashItems = document.createElement("div");
+  stashItems.className = "item-list";
+  if (!state.stash.length) stashItems.textContent = "尚無戰利品";
+  state.stash.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.name} · $${item.value}`;
+    row.append(label);
+    if (canManageStorage) row.append(makeSmallButton("出售", () => sellStashItem(index)));
+    stashItems.append(row);
+  });
+  stashSection.append(stashItems);
+  stashView.append(safeBoxSection, raidSection, stashSection);
+
   const actions = document.querySelector("#actions");
   actions.innerHTML = "";
   const addButton = (label, handler, disabled = false) => {
@@ -235,16 +371,32 @@ function render() {
       addButton("快速射擊", () => fireShot(false));
       addButton("瞄準點射", () => fireShot(true));
     } else {
-      addButton("搜刮區域", lootRoom);
-      addButton(state.sector < maps[0].sectors ? "前往下一扇區" : "前往撤離點", advanceSector);
+      const lootPoint = map.lootPoints.find((point) => point.buildingId === currentBuilding().id);
+      const alreadySearched = lootPoint && state.searchedLootPoints.includes(lootPoint.id);
+      addButton(alreadySearched ? "此處已搜刮" : "搜刮建築", lootRoom, alreadySearched || state.raidBag.length >= BACKPACK_CAPACITY);
+      addButton(state.buildingIndex < map.buildings.length - 1 ? "前往下一建築" : "前往撤離點", advanceBuilding);
     }
-    addButton("1件入保險箱", moveFirstToSafe, !state.raidBag.length || state.safeBox.length >= 1);
   } else if (state.phase === GamePhase.EXTRACTING) {
     if (state.enemy) addButton("壓制敵人", () => fireShot(true));
     addButton("固守撤離倒數", holdExtract);
   } else if (state.phase === GamePhase.RAID_RESULT) {
     addButton("返回藏身處", returnToHideout);
   }
+  document.querySelector("#resultView").textContent = state.raidResult
+    ? state.raidResult.extracted
+      ? `撤離成功 · 帶回估值 $${state.raidResult.gained} · 戰利品：${state.raidResult.items.join("、") || "無"}`
+      : `行動失敗 · 遺失 ${state.raidResult.lost} 件背包物品 · 保險箱物品已保留`
+    : "";
+  document.querySelector("#hideoutTools").hidden = state.phase !== GamePhase.HIDEOUT && state.phase !== GamePhase.RAID_RESULT;
+}
+
+function makeSmallButton(label, handler, disabled = false) {
+  const button = document.createElement("button");
+  button.className = "small-button";
+  button.textContent = label;
+  button.onclick = handler;
+  button.disabled = disabled;
+  return button;
 }
 
 document.querySelector("#exportSave").onclick = downloadSave;

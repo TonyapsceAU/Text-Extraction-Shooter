@@ -28,4 +28,12 @@ export class GameStateMachine {
     this.phase = target;
     return this.phase;
   }
+
+  reset(phase = GamePhase.HIDEOUT) {
+    if (!Object.values(GamePhase).includes(phase)) {
+      throw new Error(`Unknown game phase: ${phase}`);
+    }
+    this.phase = phase;
+    return this.phase;
+  }
 }

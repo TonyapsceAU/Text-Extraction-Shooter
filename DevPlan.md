@@ -1,13 +1,37 @@
+
+# ui
+    - HIDEOUT : loadout / shops / missons / deploy
+        - loadout : character + inventory + storage
+            - character : load out or heath + stats
+                - stats : totle 生命值、總重、水分、能量。
+                - load out : 耳機、頭盔、面罩、防彈背心、主武器（Sling / Back）手槍、近戰、eyewaare
+                - heath : head , thorax,stmack,left arm,right arm,left leg and rightleg
+            - inventory : techtical rig、pocket、backpack 與 安全箱
+        - shops : venders shop + trade + stogae
+        - missons : task + ?
+        - deploy : map + ?
+        - buttons : 
+    - IN_RAID : combat / looting
+        - combat : map + action log + character
+        - looting : map + action log + character
+            - map : allow select location and show extractions
+        - buttons : 
+    - RAID_RESULT : result
+        - result : character + inventory + summery
+        - buttons : back to hideout
+    - base : "..."
+        - "..." : setting, export and import
+
 # featers
 - character
     - inventory
-        - 裝備槽位（主武器、副武器、護甲、頭盔、背包、保險箱 Safe Container）
+        - 裝備槽位（主武器、副武器、護甲、頭盔、背包、保險箱）
         - 背包容量限制（負重或網格數量限制）
         - 物品分類（武器、彈藥、醫療消耗品、戰術道具、純價值戰利品）
         - 戰局內快捷操作（使用繃帶、裝填彈匣、將高價值物品塞入保險箱）
     - stats
         - ingame
-            noise
+            - noise
         - health
             - 基礎血量（HP）與體力／行動點（Stamina / AP）
             - 部位或狀態異常（流血 Bleeding、骨折 Fracture、壓制 Suppressed、疼痛）
@@ -15,7 +39,7 @@
             - 戰鬥／射擊熟練度（降低後座力懲罰、提升瞄準命中率）
             - 搜刮與匿蹤（降低搜刮噪音、縮短搜刮時間）
             - 負重與耐力（提升最大負重、降低移動噪音）
-- maps
+- IN_RAID
     - buildings
         - 建築節點與室內外屬性（影響掩體減免與交火距離）
         - 門禁與上鎖區域（需特定鑰匙卡／撬鎖器才能進入高價值房間）
@@ -32,16 +56,17 @@
         - inventory
             - 敵人配置表（武器、彈藥量、護甲、掉落物）
             - 陣亡掉落機制（玩家擊殺後可從敵人背包搜刮裝備與戰利品）
-    - events
-        - 動態環境與突發事件（空投物資、電源跳閘、敵方增援小隊、陷阱／地雷、天氣變化影響視野與命中）
-        - 互動選項事件（例如：救治／脅迫 NPC、駭入終端機換取撤離座標）
-    - spawn points
-        - 玩家隨機出生點（與撤離點保持合理距離）
-        - 敵人巡邏隊與菁英怪生成點（依危險區階級配置）
-    - exits
-        - 固定撤離點（常駐但可能觸發伏擊倒數）
-        - 條件型撤離點（需要開啟發電機、攜帶特定鑰匙、繳交金錢或僅限特定時段開放）
-        - 撤離倒數機制（守點數回合，可搭配煙霧彈或壓制射擊提高生存率）
+    - maps
+        - events
+            - 動態環境與突發事件（空投物資、電源跳閘、敵方增援小隊、陷阱／地雷、天氣變化影響視野與命中）
+            - 互動選項事件（例如：救治／脅迫 NPC、駭入終端機換取撤離座標）
+        - spawn points
+            - 玩家隨機出生點（與撤離點保持合理距離）
+            - 敵人巡邏隊與菁英怪生成點（依危險區階級配置）
+        - exits
+            - 固定撤離點（常駐但可能觸發伏擊倒數）
+            - 條件型撤離點（需要開啟發電機、攜帶特定鑰匙、繳交金錢或僅限特定時段開放）
+            - 撤離倒數機制（守點數回合，可搭配煙霧彈或壓制射擊提高生存率）
 - hideout
     - storage
         - 倉庫（Stash）：存放跨局保留的戰利品、裝備與材料
@@ -66,11 +91,16 @@
 - story lines
     - npc
     - quests
-- IN_RAID
 
 ---
 
 # roadmap
+- character on the right the body and the stase
+- inventory at the bottom
+- "..." on the top right
+    - inpot 
+    - export
+    - setting
 
 ### Phase 0：資料架構與狀態機地基（Core Architecture）
 - 目標：把資料與邏輯完全分離，為後續擴充留好接口。
@@ -78,15 +108,15 @@
   ✅ 建立 Vite + TypeScript/JavaScript + GitHub Pages 自動部署流程
   ✅ 定義 JSON Schema：`data/items.json`、`data/enemies.json`、`data/maps.json`、`data/lootTables.json`、`data/vendors.json`，並整理 `data/`、`schemas/`、`src/` 專案結構
   ✅ 實作 `SaveManager`（`localStorage` 存檔、版本號遷移、匯出/匯入 JSON）
-  - 實作全域遊戲狀態機：`HIDEOUT` ↔ `IN_RAID` ↔ `EXTRACTING` ↔ `RAID_RESULT`
+  ✅ 實作全域遊戲狀態機：`HIDEOUT` ↔ `IN_RAID` ↔ `EXTRACTING` ↔ `RAID_RESULT`
 
 ### Phase 1：最小可玩撤離迴圈（Core MVP Loop）
 - 目標：在單一張地圖跑通「配裝進場 → 搜刮 → 交火 → 撤離/陣亡結算」。
 - 實作項目：
-  - character：基礎 HP、簡單背包上限、1 格保險箱、基本射擊/治療動作
-  - maps：1 張測試地圖（4–5 個 `buildings` 節點）、基礎 `spawn points`、`loot points`、`exits`（2 回合倒數）
-  - enemies：單一類型敵人、簡單 AI（遇敵開火）、固定掉落表
-  - hideout：基礎 `storage`（查看/出售戰利品）、簡單的進入戰局按鈕
+    - ✅ character：基礎 HP、5 格背包上限、1 格保險箱、基本射擊/繃帶治療動作
+    - ✅ maps：1 張測試地圖（5 個 `buildings` 節點）、基礎 `spawn points`、`loot points`、`exits`（2 回合倒數）
+    - ✅ enemies：單一類型敵人、遭遇後開火、固定掉落表
+    - ✅ hideout：基礎 `storage`（查看/出售戰利品）、簡單的進入戰局按鈕
 
 ### Phase 2：戰術深度與地圖系統（Tactical Extraction）
 - 目標：讓每一次行動都有「風險 vs. 報酬」的決策張力。

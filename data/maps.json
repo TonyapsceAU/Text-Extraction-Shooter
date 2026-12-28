@@ -3,10 +3,22 @@
     "id": "container-yard",
     "name": "廢棄貨櫃場",
     "risk": "low",
-    "sectors": 3,
     "baseNoise": 10,
     "extractTurns": 2,
     "spawnPoints": ["north-gate", "service-corridor", "depot"],
-    "exits": ["north-extraction"]
+    "exits": ["north-extraction"],
+    "buildings": [
+      { "id": "gatehouse", "name": "北側警衛亭", "type": "outdoor" },
+      { "id": "container-row", "name": "貨櫃巷道", "type": "outdoor" },
+      { "id": "workshop", "name": "維修工坊", "type": "indoor" },
+      { "id": "depot", "name": "中央倉庫", "type": "indoor" },
+      { "id": "loading-bay", "name": "裝卸平台", "type": "outdoor" }
+    ],
+    "lootPoints": [
+      { "id": "gatehouse-locker", "name": "警衛置物櫃", "buildingId": "gatehouse", "lootTable": "container_common" },
+      { "id": "container-crate", "name": "封存貨箱", "buildingId": "container-row", "lootTable": "container_common" },
+      { "id": "workshop-cabinet", "name": "工具櫃", "buildingId": "workshop", "lootTable": "container_common" },
+      { "id": "depot-safe", "name": "倉庫物資箱", "buildingId": "depot", "lootTable": "container_common" }
+    ]
   }
 ]
