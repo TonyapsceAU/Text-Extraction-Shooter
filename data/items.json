@@ -1,6 +1,18 @@
 [
-  { "id": "encrypted-disk", "name": "加密磁碟", "category": "valuable", "value": 420 },
-  { "id": "gunpowder", "name": "軍用火藥", "category": "material", "value": 210 },
-  { "id": "suppressor-parts", "name": "消音器零件", "category": "material", "value": 340 },
-  { "id": "bandage", "name": "止血繃帶", "category": "medical", "value": 120, "heal": 35 }
+  { "id": "encrypted-disk", "name": "加密磁碟", "category": "valuable", "value": 420, "weight": 0.2 },
+  { "id": "gunpowder", "name": "軍用火藥", "category": "material", "value": 210, "weight": 0.8 },
+  { "id": "suppressor-parts", "name": "消音器零件", "category": "material", "value": 340, "weight": 0.5 },
+  { "id": "bandage", "name": "止血繃帶", "category": "medical", "value": 120, "heal": 35, "weight": 0.2 },
+  { "id": "field-ration", "name": "野戰口糧", "category": "medical", "value": 45, "weight": 0.3, "energyRestore": 25 },
+  { "id": "water-bottle", "name": "飲用水", "category": "medical", "value": 55, "weight": 0.5, "hydrationRestore": 30 },
+  { "id": "keycard-yard", "name": "貨場鑰匙卡", "category": "key", "value": 180, "weight": 0.1 },
+  { "id": "starter-rifle", "name": "制式步槍", "category": "weapon", "value": 0, "weight": 3.2, "equipmentSlot": "primary", "damageBonus": 0 },
+  { "id": "field-helmet", "name": "巡邏頭盔", "category": "armor", "value": 90, "weight": 1.4, "equipmentSlot": "helmet", "armor": 8 },
+  { "id": "armor-vest", "name": "輕型防彈背心", "category": "armor", "value": 160, "weight": 3.5, "equipmentSlot": "armorVest", "armor": 18 },
+  { "id": "earpiece-basic", "name": "單耳通訊器", "category": "equipment", "value": 70, "weight": 0.2, "equipmentSlot": "earpiece" },
+  { "id": "suppressor", "name": "步槍消音器", "category": "attachment", "value": 220, "weight": 0.4, "modSlot": "muzzle", "noiseModifier": -12, "fieldSwappable": true },
+  { "id": "red-dot", "name": "紅點瞄具", "category": "attachment", "value": 180, "weight": 0.3, "modSlot": "optic", "accuracyModifier": 0.05, "fieldSwappable": true },
+  { "id": "rifle-mag-armor", "name": "步槍彈匣（穿甲）", "category": "ammo", "value": 130, "weight": 0.6, "ammoType": "armor-piercing", "fieldSwappable": true },
+  { "id": "rifle-mag-standard", "name": "步槍彈匣（普通）", "category": "ammo", "value": 65, "weight": 0.5, "ammoType": "standard", "fieldSwappable": true },
+  { "id": "rifle-barrel", "name": "步槍槍管", "category": "weapon", "value": 260, "weight": 1.1, "modSlot": "barrel", "vital": true }
 ]

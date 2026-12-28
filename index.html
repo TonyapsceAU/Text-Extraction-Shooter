@@ -37,7 +37,13 @@
           <div class="three-column hideout-grid">
             <article class="panel column-panel" id="left-character">
               <div class="panel-heading"><div><span class="eyebrow">OPERATOR</span><h2>角色 / 裝備</h2></div><span class="panel-mark">01</span></div>
+              <div class="tabs character-tabs" role="tablist" aria-label="角色檢視">
+                <button class="tab-button active" data-character-tab="loadout" role="tab">Loadout</button>
+                <button class="tab-button" data-character-tab="health" role="tab">Health + Stats</button>
+              </div>
               <div id="loadoutCharacter"></div>
+              <div id="healthStats" hidden></div>
+              <button id="restoreCharacter" class="small-button recovery-button">回補水分／能量・治療傷勢</button>
             </article>
             <article class="panel column-panel" id="middle-inventory">
               <div class="panel-heading"><div><span class="eyebrow">CARRIED GEAR</span><h2>背包 / 安全箱</h2></div><span class="panel-mark">02</span></div>

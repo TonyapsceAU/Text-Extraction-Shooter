@@ -5,7 +5,10 @@
     "maxHp": 45,
     "damage": 14,
     "accuracy": 0.52,
-    "lootTable": "enemy_common"
+    "lootTable": "enemy_common",
+    "inventory": ["rifle-mag-standard", "bandage"],
+    "alertThreshold": 16,
+    "retreatHpPercent": 0.2
   },
   {
     "id": "heavy-sentry",
@@ -13,6 +16,9 @@
     "maxHp": 75,
     "damage": 22,
     "accuracy": 0.62,
-    "lootTable": "enemy_heavy"
+    "lootTable": "enemy_heavy",
+    "inventory": ["rifle-mag-armor", "field-helmet"],
+    "alertThreshold": 12,
+    "retreatHpPercent": 0.12
   }
 ]

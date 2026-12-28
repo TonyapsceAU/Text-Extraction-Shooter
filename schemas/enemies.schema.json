@@ -4,14 +4,17 @@
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["id", "name", "maxHp", "damage", "accuracy", "lootTable"],
+    "required": ["id", "name", "maxHp", "damage", "accuracy", "lootTable", "inventory", "alertThreshold", "retreatHpPercent"],
     "properties": {
       "id": { "type": "string" },
       "name": { "type": "string" },
       "maxHp": { "type": "integer", "minimum": 1 },
       "damage": { "type": "integer", "minimum": 0 },
       "accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-      "lootTable": { "type": "string" }
+      "lootTable": { "type": "string" },
+      "inventory": { "type": "array", "items": { "type": "string" } },
+      "alertThreshold": { "type": "integer", "minimum": 0 },
+      "retreatHpPercent": { "type": "number", "minimum": 0, "maximum": 1 }
     },
     "additionalProperties": false
   }

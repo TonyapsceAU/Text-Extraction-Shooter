@@ -22,6 +22,29 @@
         { "itemId": "suppressor-parts", "weight": 60 },
         { "itemId": "encrypted-disk", "weight": 40 }
       ]
+    },
+    {
+      "id": "container_medical",
+      "entries": [
+        { "itemId": "bandage", "weight": 55 },
+        { "itemId": "water-bottle", "weight": 25 },
+        { "itemId": "field-ration", "weight": 20 }
+      ]
+    },
+    {
+      "id": "container_weapon",
+      "entries": [
+        { "itemId": "rifle-mag-armor", "weight": 40 },
+        { "itemId": "rifle-mag-standard", "weight": 40 },
+        { "itemId": "suppressor", "weight": 20 }
+      ]
+    },
+    {
+      "id": "container_valuable",
+      "entries": [
+        { "itemId": "encrypted-disk", "weight": 60 },
+        { "itemId": "keycard-yard", "weight": 40 }
+      ]
     }
   ]
 }

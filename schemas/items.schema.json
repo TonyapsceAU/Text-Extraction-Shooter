@@ -8,9 +8,21 @@
     "properties": {
       "id": { "type": "string" },
       "name": { "type": "string" },
-      "category": { "enum": ["weapon", "ammo", "medical", "tactical", "valuable", "material"] },
+      "category": { "enum": ["weapon", "ammo", "medical", "tactical", "valuable", "material", "key", "armor", "equipment", "attachment"] },
       "value": { "type": "integer", "minimum": 0 },
-      "heal": { "type": "integer", "minimum": 0 }
+      "heal": { "type": "integer", "minimum": 0 },
+      "weight": { "type": "number", "minimum": 0 },
+      "equipmentSlot": { "type": "string" },
+      "armor": { "type": "integer", "minimum": 0 },
+      "modSlot": { "type": "string" },
+      "noiseModifier": { "type": "number" },
+      "accuracyModifier": { "type": "number" },
+      "damageBonus": { "type": "integer" },
+      "energyRestore": { "type": "integer", "minimum": 0 },
+      "hydrationRestore": { "type": "integer", "minimum": 0 },
+      "ammoType": { "type": "string" },
+      "fieldSwappable": { "type": "boolean" },
+      "vital": { "type": "boolean" }
     },
     "additionalProperties": false
   }

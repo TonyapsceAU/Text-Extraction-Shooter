@@ -145,17 +145,17 @@
 * 目標：補上硬核撤離射擊最核心的「配裝風險」與「搜刮決策」。
 * 實作項目：
   * `character` 深化：
-    * 完整 `loadout` 槽位（Earpiece、Helmet、Face Cover、Eyewear、Armor Vest、Sling/Back、Holster、Melee）
-    * 完整容器分層（`Tactical Rig` / `Pocket` / `Backpack` / `Safe Container`）與超重懲罰（影響移動與噪音）
-    * 7 部位 `health`（Head / Thorax / Stomach / Left & Right Arm / Left & Right Leg）與狀態異常（Bleeding、Fracture、Suppressed、Pain）
-    * `Hydration`（水分）與 `Energy`（能量）消耗機制，以及 `HIDEOUT` 一鍵回補／治療
+    * ✅ 完整 `loadout` 槽位（Earpiece、Helmet、Face Cover、Eyewear、Armor Vest、Sling/Back、Holster、Melee）
+    * ✅ 完整容器分層（`Tactical Rig` / `Pocket` / `Backpack` / `Safe Container`）與超重移動／噪音懲罰
+    * ✅ 7 部位 `health` 與 Bleeding、Fracture、Suppressed、Pain 狀態效果
+    * ✅ `Hydration` / `Energy` 行動消耗，以及藏身處回補／治療
   * `IN_RAID` 建築與搜刮：
-    * 將 `maps.json` 升級為 `buildings` 節點圖（支援室內外掩體、噪音傳導係數、上鎖房間與鑰匙卡）
-    * 實作 `loot-map`（軍火箱、醫療櫃、保險箱、普通物資箱）與容器搜刮狀態追蹤
-    * 實作 `combat` / `looting` 模式切換按鈕（快射、瞄準、壓制、掩體、撤退 vs. 搜刮屍體／轉移物品）
+    * ✅ `maps.json` 建築節點圖（室內外掩體、噪音傳導、連線、上鎖區域與鑰匙卡）
+    * ✅ 類型化 `loot-map` 與逐容器搜刮狀態追蹤
+    * ✅ `combat` / `looting` 模式、快射、瞄準、壓制、掩體、撤退、搜屍與物品轉移
   * `enemies` 升級：
-    * `PATROL` → `ALERT` → `ENGAGING` → `FLANKING/RETREAT` 狀態機（與噪音值連動）
-    * 敵人 `inventory` 與陣亡後搜刮裝備
+    * ✅ `PATROL` → `ALERT` → `ENGAGING` → `FLANKING/RETREAT` 狀態機（與噪音及生命值連動）
+    * ✅ 敵人 `inventory` 與陣亡後搜刮裝備／戰利品
 
 ---
 
@@ -194,3 +194,7 @@ some missing translation
 stats：missing 水分（Hydration）、能量（Energy）
 character loadout :missing 主武器（Back）、戰（Melee）
 inventory missing：Tactical Rig、Pocket
+stat bar should have different color
+put in save container button not working
+cant skip loaction , stick on not having cards
+sort inventory

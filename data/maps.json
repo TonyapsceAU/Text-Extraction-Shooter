@@ -5,20 +5,24 @@
     "risk": "low",
     "baseNoise": 10,
     "extractTurns": 2,
-    "spawnPoints": ["north-gate", "service-corridor", "depot"],
+    "spawnPoints": [
+      { "id": "north-gate", "name": "北門", "buildingId": "gatehouse" },
+      { "id": "service-corridor", "name": "維修通道", "buildingId": "container-row" },
+      { "id": "depot-spawn", "name": "倉庫外圍", "buildingId": "depot" }
+    ],
     "exits": ["north-extraction"],
     "buildings": [
-      { "id": "gatehouse", "name": "北側警衛亭", "type": "outdoor" },
-      { "id": "container-row", "name": "貨櫃巷道", "type": "outdoor" },
-      { "id": "workshop", "name": "維修工坊", "type": "indoor" },
-      { "id": "depot", "name": "中央倉庫", "type": "indoor" },
-      { "id": "loading-bay", "name": "裝卸平台", "type": "outdoor" }
+      { "id": "gatehouse", "name": "北側警衛亭", "type": "outdoor", "cover": 0.2, "noiseTransmission": 1, "connections": ["container-row"] },
+      { "id": "container-row", "name": "貨櫃巷道", "type": "outdoor", "cover": 0.35, "noiseTransmission": 1, "connections": ["gatehouse", "workshop", "loading-bay"] },
+      { "id": "workshop", "name": "維修工坊", "type": "indoor", "cover": 0.45, "noiseTransmission": 0.65, "connections": ["container-row", "depot"], "locked": true, "keyRequired": "keycard-yard" },
+      { "id": "depot", "name": "中央倉庫", "type": "indoor", "cover": 0.5, "noiseTransmission": 0.55, "connections": ["workshop", "loading-bay"] },
+      { "id": "loading-bay", "name": "裝卸平台", "type": "outdoor", "cover": 0.25, "noiseTransmission": 1, "connections": ["container-row", "depot"] }
     ],
     "lootPoints": [
-      { "id": "gatehouse-locker", "name": "警衛置物櫃", "buildingId": "gatehouse", "lootTable": "container_common" },
-      { "id": "container-crate", "name": "封存貨箱", "buildingId": "container-row", "lootTable": "container_common" },
-      { "id": "workshop-cabinet", "name": "工具櫃", "buildingId": "workshop", "lootTable": "container_common" },
-      { "id": "depot-safe", "name": "倉庫物資箱", "buildingId": "depot", "lootTable": "container_common" }
+      { "id": "gatehouse-locker", "name": "警衛醫療櫃", "buildingId": "gatehouse", "type": "medical-cabinet", "lootTable": "container_medical" },
+      { "id": "container-crate", "name": "封存貨箱", "buildingId": "container-row", "type": "supply-crate", "lootTable": "container_common" },
+      { "id": "workshop-cabinet", "name": "上鎖軍火櫃", "buildingId": "workshop", "type": "weapon-crate", "lootTable": "container_weapon", "requiresKey": "keycard-yard" },
+      { "id": "depot-safe", "name": "倉庫保險箱", "buildingId": "depot", "type": "safe", "lootTable": "container_valuable" }
     ]
   }
 ]

@@ -11,7 +11,19 @@
       "risk": { "enum": ["low", "medium", "high"] },
       "baseNoise": { "type": "integer", "minimum": 0 },
       "extractTurns": { "type": "integer", "minimum": 1 },
-      "spawnPoints": { "type": "array", "items": { "type": "string" } },
+      "spawnPoints": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "buildingId"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "buildingId": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
       "exits": { "type": "array", "items": { "type": "string" } },
       "buildings": {
         "type": "array",
@@ -23,7 +35,12 @@
           "properties": {
             "id": { "type": "string" },
             "name": { "type": "string" },
-            "type": { "enum": ["indoor", "outdoor"] }
+            "type": { "enum": ["indoor", "outdoor"] },
+            "cover": { "type": "number", "minimum": 0, "maximum": 1 },
+            "noiseTransmission": { "type": "number", "minimum": 0 },
+            "connections": { "type": "array", "items": { "type": "string" } },
+            "locked": { "type": "boolean" },
+            "keyRequired": { "type": "string" }
           },
           "additionalProperties": false
         }
@@ -33,12 +50,14 @@
         "minItems": 1,
         "items": {
           "type": "object",
-          "required": ["id", "name", "buildingId", "lootTable"],
+          "required": ["id", "name", "buildingId", "type", "lootTable"],
           "properties": {
             "id": { "type": "string" },
             "name": { "type": "string" },
             "buildingId": { "type": "string" },
-            "lootTable": { "type": "string" }
+            "type": { "enum": ["medical-cabinet", "supply-crate", "weapon-crate", "safe"] },
+            "lootTable": { "type": "string" },
+            "requiresKey": { "type": "string" }
           },
           "additionalProperties": false
         }

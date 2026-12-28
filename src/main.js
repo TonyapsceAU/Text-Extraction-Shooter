@@ -14,23 +14,49 @@ const scavenger = enemyTemplates.find((enemy) => enemy.id === "scavenger") ?? en
 const bandage = items.find((item) => item.id === "bandage");
 const BACKPACK_CAPACITY = 5;
 const SAFE_CONTAINER_CAPACITY = 1;
-const equipment = [
-  ["Earpiece", "空"], ["Helmet", "空"], ["Face Cover", "空"], ["Eyewear", "空"],
-  ["Armor Vest", "空"], ["Primary / Sling", "制式步槍"], ["Pistol / Holster", "空"], ["Melee", "空"]
+const CONTAINER_CAPACITY = { tacticalRig: 2, pocket: 2, backpack: BACKPACK_CAPACITY, safeBox: SAFE_CONTAINER_CAPACITY };
+const BODY_PARTS = [
+  ["head", "Head", 35], ["thorax", "Thorax", 85], ["stomach", "Stomach", 70],
+  ["leftArm", "Left Arm", 60], ["rightArm", "Right Arm", 60],
+  ["leftLeg", "Left Leg", 65], ["rightLeg", "Right Leg", 65]
 ];
+const TOTAL_BODY_HP = BODY_PARTS.reduce((sum, [, , hp]) => sum + hp, 0);
+const EQUIPMENT_SLOTS = [
+  ["earpiece", "Earpiece"], ["helmet", "Helmet"], ["faceCover", "Face Cover"], ["eyewear", "Eyewear"],
+  ["armorVest", "Armor Vest"], ["primary", "Sling / Back"], ["pistol", "Holster"], ["melee", "Melee"]
+];
+const DEFAULT_EQUIPMENT = {
+  primary: "starter-rifle", helmet: "field-helmet", armorVest: "armor-vest", earpiece: "earpiece-basic",
+  faceCover: null, eyewear: null, pistol: null, melee: null
+};
+const INITIAL_BODY_HEALTH = Object.fromEntries(BODY_PARTS.map(([id, , max]) => [id, max]));
 
 const state = {
   ...persisted,
   backpack: Array.isArray(persisted.backpack) ? persisted.backpack : [],
+  tacticalRig: Array.isArray(persisted.tacticalRig) ? persisted.tacticalRig.slice(0, CONTAINER_CAPACITY.tacticalRig) : [],
+  pocket: Array.isArray(persisted.pocket) ? persisted.pocket.slice(0, CONTAINER_CAPACITY.pocket) : [],
   safeBox: Array.isArray(persisted.safeBox) ? persisted.safeBox.slice(0, SAFE_CONTAINER_CAPACITY) : [],
   stash: Array.isArray(persisted.stash) ? persisted.stash : [],
+  equipment: { ...DEFAULT_EQUIPMENT, ...(persisted.equipment ?? {}) },
+  bodyHealth: persisted.bodyHealth ?? { ...INITIAL_BODY_HEALTH },
+  hydration: persisted.hydration ?? 100,
+  energy: persisted.energy ?? 100,
+  conditions: Array.isArray(persisted.conditions) ? persisted.conditions : [],
   phase: machine.phase,
   hideoutTab: "loadout",
   deployTab: "map",
+  characterTab: "loadout",
   buildingIndex: 0,
   noise: 0,
   extractTurnsLeft: 0,
   enemy: null,
+  raidRig: [],
+  raidPocket: [],
+  raidMode: "combat",
+  inCover: false,
+  deadEnemyInventory: [],
+  raidLootPoints: [],
   raidBag: [],
   raidResult: null,
   searchedLootPoints: []
@@ -63,18 +89,136 @@ function weightedLoot(tableId) {
 }
 
 function spawnEnemy() {
-  return { ...scavenger, hp: scavenger.maxHp };
+  const heavy = enemyTemplates.find((enemy) => enemy.id === "heavy-sentry");
+  const template = heavy && (state.noise > 35 || state.phase === GamePhase.EXTRACTING) && Math.random() < 0.3 ? heavy : scavenger;
+  return {
+    ...template,
+    hp: template.maxHp,
+    state: "PATROL",
+    inventory: (template.inventory ?? [])
+      .map((id) => items.find((item) => item.id === id))
+      .filter(Boolean)
+      .map((item) => structuredClone(item))
+  };
+}
+
+function updateEnemyState() {
+  if (!state.enemy) return;
+  const hpRatio = state.enemy.hp / state.enemy.maxHp;
+  const next = hpRatio <= (state.enemy.retreatHpPercent ?? 0.15)
+    ? "RETREATING"
+    : state.noise >= (state.enemy.alertThreshold ?? 16)
+      ? state.noise > 55 ? "FLANKING" : "ENGAGING"
+      : state.noise > 0 ? "ALERT" : "PATROL";
+  if (state.enemy.state !== next) {
+    state.enemy.state = next;
+    log(`${state.enemy.name} 狀態：${next}。`, "tag-warn");
+  }
 }
 
 function persistHideout() {
+  state.hp = totalBodyHealth();
+  state.maxHp = TOTAL_BODY_HP;
   saveManager.save({
     credits: state.credits,
     hp: state.hp,
     maxHp: state.maxHp,
     backpack: state.backpack,
+    tacticalRig: state.tacticalRig,
+    pocket: state.pocket,
     safeBox: state.safeBox,
-    stash: state.stash
+    stash: state.stash,
+    equipment: state.equipment,
+    bodyHealth: state.bodyHealth,
+    hydration: state.hydration,
+    energy: state.energy,
+    conditions: state.conditions
   });
+}
+
+function totalBodyHealth() {
+  return BODY_PARTS.reduce((sum, [id]) => sum + state.bodyHealth[id], 0);
+}
+
+function addCondition(condition) {
+  if (!state.conditions.includes(condition)) state.conditions.push(condition);
+}
+
+function equippedItem(slot) {
+  const itemId = state.equipment[slot];
+  return items.find((item) => item.id === itemId) ?? null;
+}
+
+function allRaidItems() {
+  return [...state.raidRig, ...state.raidPocket, ...state.raidBag];
+}
+
+function raidInventoryCount() {
+  return allRaidItems().length;
+}
+
+function totalRaidCapacity() {
+  return CONTAINER_CAPACITY.tacticalRig + CONTAINER_CAPACITY.pocket + CONTAINER_CAPACITY.backpack;
+}
+
+function calculateWeight(itemsInBag) {
+  return itemsInBag.reduce((sum, item) => sum + (item.weight ?? (item.category === "medical" ? 0.2 : 0.5)), 0);
+}
+
+function totalLoadoutWeight() {
+  const carried = state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING
+    ? [...state.raidRig, ...state.raidPocket, ...state.raidBag, ...state.safeBox]
+    : [...state.tacticalRig, ...state.pocket, ...state.backpack, ...state.safeBox];
+  const gear = Object.values(state.equipment).map((id) => items.find((item) => item.id === id)).filter(Boolean);
+  return calculateWeight([...carried, ...gear]);
+}
+
+function isOverweight() {
+  return totalLoadoutWeight() > 18;
+}
+
+function effectiveNoise(baseNoise = 0) {
+  return Math.max(0, Math.round(baseNoise + Math.max(0, totalLoadoutWeight() - 12) * 1.8));
+}
+
+function placeRaidItem(item) {
+  if (state.raidBag.length < CONTAINER_CAPACITY.backpack) state.raidBag.push(item);
+  else if (state.raidPocket.length < CONTAINER_CAPACITY.pocket) state.raidPocket.push(item);
+  else if (state.raidRig.length < CONTAINER_CAPACITY.tacticalRig) state.raidRig.push(item);
+  else return false;
+  return true;
+}
+
+function removeRaidItem(container, index) {
+  const list = container === "tacticalRig" ? state.raidRig : container === "pocket" ? state.raidPocket : state.raidBag;
+  return list.splice(index, 1)[0];
+}
+
+function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
+  state.energy = Math.max(0, state.energy - energy * (state.hydration < 15 ? 1.5 : 1));
+  state.hydration = Math.max(0, state.hydration - hydration);
+  const indoorMultiplier = currentBuilding()?.noiseTransmission ?? 1;
+  const weightMultiplier = isOverweight() ? 1.65 : 1;
+  state.noise += Math.round(noise * indoorMultiplier * weightMultiplier);
+  if (isOverweight()) log("超重負荷：移動受限，行動噪音增加。", "tag-warn");
+  if (state.conditions.includes("Bleeding")) {
+    const part = BODY_PARTS.find(([id]) => state.bodyHealth[id] > 0);
+    if (part) state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - 3);
+    log("流血持續造成 3 點傷害。", "tag-danger");
+  }
+  if (state.hydration === 0 && Math.random() < 0.12) addCondition("Pain");
+  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) finishRaid(false);
+}
+
+function restoreAtHideout() {
+  state.bodyHealth = { ...INITIAL_BODY_HEALTH };
+  state.conditions = [];
+  state.hydration = 100;
+  state.energy = 100;
+  state.hp = TOTAL_BODY_HP;
+  state.maxHp = TOTAL_BODY_HP;
+  persistHideout();
+  render();
 }
 
 function setPhase(phase) {
@@ -104,26 +248,39 @@ function setDeployTab(tab) {
 }
 
 function deploy() {
-  if (state.backpack.length > BACKPACK_CAPACITY) {
-    log("部署取消：背包超過容量限制。", "tag-danger");
+  if (state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
+    log("部署取消：Head 或 Thorax 為 0 HP，請先治療。", "tag-danger");
+    setHideoutTab("loadout");
+    setCharacterTab("health");
+    return;
+  }
+  if (Object.values(CONTAINER_CAPACITY).some((capacity, index) => {
+    const key = Object.keys(CONTAINER_CAPACITY)[index];
+    return state[key].length > capacity;
+  })) {
+    log("部署取消：容器超過容量限制。", "tag-danger");
     return;
   }
   setPhase(GamePhase.IN_RAID);
-  state.hp = state.maxHp;
   state.buildingIndex = 0;
-  state.noise = map.baseNoise;
+  state.raidRig = state.tacticalRig.splice(0, CONTAINER_CAPACITY.tacticalRig);
+  state.raidPocket = state.pocket.splice(0, CONTAINER_CAPACITY.pocket);
   state.raidBag = state.backpack.splice(0, BACKPACK_CAPACITY);
-  if (bandage && state.raidBag.length < BACKPACK_CAPACITY && !state.raidBag.some((item) => item.id === bandage.id)) {
-    state.raidBag.push(structuredClone(bandage));
-  }
+  if (bandage && raidInventoryCount() < totalRaidCapacity() && !allRaidItems().some((item) => item.id === bandage.id)) placeRaidItem(structuredClone(bandage));
+  state.noise = effectiveNoise(map.baseNoise);
+  state.raidLootPoints = structuredClone(map.lootPoints).map((point) => ({ ...point, searched: false, opened: false }));
   state.searchedLootPoints = [];
+  state.raidMode = "combat";
+  state.inCover = false;
+  state.deadEnemyInventory = [];
   state.enemy = null;
   state.raidResult = null;
   state.extractTurnsLeft = 0;
   clearLog();
   const spawn = map.spawnPoints[Math.floor(Math.random() * map.spawnPoints.length)];
+  state.buildingIndex = Math.max(0, map.buildings.findIndex((building) => building.id === spawn.buildingId));
   log(`=== DEPLOY：${map.name} ===`, "tag-ok");
-  log(`出生位置：${spawn}。裝備確認完成，制式步槍已就緒。`);
+  log(`出生位置：${spawn.name}（${currentBuilding().name}）。裝備確認完成，負重 ${totalLoadoutWeight().toFixed(1)} kg。`);
   persistHideout();
   render();
 }
@@ -134,19 +291,36 @@ function clearLog() {
 
 function enemyTurn() {
   if (!state.enemy || state.enemy.hp <= 0) return;
-  const hitChance = Math.min(0.85, state.enemy.accuracy + state.noise * 0.003);
+  updateEnemyState();
+  if (state.enemy.state === "RETREATING") {
+    log(`${state.enemy.name} 壓低身形撤離交火區。`, "tag-warn");
+    state.enemy = null;
+    return;
+  }
+  const cover = currentBuilding()?.cover ?? 0;
+  const hitChance = Math.max(0.08, Math.min(0.85, state.enemy.accuracy + state.noise * 0.002 - cover * 0.35 - (state.inCover ? 0.28 : 0)));
   if (Math.random() < hitChance) {
-    state.hp = Math.max(0, state.hp - state.enemy.damage);
-    log(`${state.enemy.name} 命中你，造成 ${state.enemy.damage} 傷害。`, "tag-danger");
+    const part = BODY_PARTS[Math.floor(Math.random() * BODY_PARTS.length)];
+    const armor = equippedItem("armorVest")?.armor ?? 0;
+    const helmetArmor = equippedItem("helmet")?.armor ?? 0;
+    const partArmor = part[0] === "head" ? helmetArmor : part[0] === "thorax" || part[0] === "stomach" ? armor : 0;
+    const armorReduction = Math.min(0.7, partArmor / 100);
+    const damage = Math.max(1, Math.round(state.enemy.damage * (1 - armorReduction) * (state.inCover ? 0.72 : 1)));
+    state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - damage);
+    if (Math.random() < 0.18) addCondition("Bleeding");
+    if (Math.random() < 0.25) addCondition("Suppressed");
+    if ((part[0].endsWith("Arm") || part[0].endsWith("Leg")) && Math.random() < 0.12) addCondition("Fracture");
+    if (Math.random() < 0.3) addCondition("Pain");
+    log(`${state.enemy.name} 命中 ${part[1]}，造成 ${damage} 傷害${armorReduction ? "（護甲吸收部分傷害）" : ""}。`, "tag-danger");
   } else {
     log(`${state.enemy.name} 開火偏出，你躲在掩體後。`);
   }
-  if (state.hp <= 0) finishRaid(false);
+  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) finishRaid(false);
 }
 
 function finishRaid(extracted) {
   if (state.phase === GamePhase.RAID_RESULT) return;
-  const carried = [...state.raidBag];
+  const carried = allRaidItems();
   const protectedItems = [...state.safeBox];
   if (extracted) {
     const gained = carried.reduce((sum, item) => sum + (item.value ?? 0), 0);
@@ -156,7 +330,11 @@ function finishRaid(extracted) {
       gained,
       carried,
       lost: [],
-      protected: protectedItems
+      protected: protectedItems,
+      bodyHealth: { ...state.bodyHealth },
+      conditions: [...state.conditions],
+      hydration: state.hydration,
+      energy: state.energy
     };
   } else {
     state.raidResult = {
@@ -164,10 +342,16 @@ function finishRaid(extracted) {
       gained: 0,
       carried: [],
       lost: carried,
-      protected: protectedItems
+      protected: protectedItems,
+      bodyHealth: { ...state.bodyHealth },
+      conditions: [...state.conditions],
+      hydration: state.hydration,
+      energy: state.energy
     };
   }
   state.raidBag = [];
+  state.raidRig = [];
+  state.raidPocket = [];
   state.enemy = null;
   setPhase(GamePhase.RAID_RESULT);
   persistHideout();
@@ -177,42 +361,56 @@ function finishRaid(extracted) {
 
 function fireShot(aimed) {
   if (!state.enemy) return;
-  state.noise += aimed ? 20 : 32;
-  if (Math.random() < (aimed ? 0.84 : 0.68)) {
-    const damage = aimed ? 38 : 26;
+  addActionCost({ noise: (aimed ? 20 : 32) + (equippedItem("primary")?.noiseModifier ?? 0), energy: aimed ? 7 : 5, hydration: 2 });
+  if (state.phase === GamePhase.RAID_RESULT || !state.enemy) return;
+  const opticBonus = state.fieldMods?.optic ? 0.05 : 0;
+  const survivalPenalty = (state.energy < 20 ? 0.08 : 0) + (state.hydration < 20 ? 0.08 : 0);
+  const conditionPenalty = (state.conditions.includes("Suppressed") ? 0.12 : 0) + (state.conditions.includes("Pain") ? 0.06 : 0) + (state.conditions.includes("Fracture") ? 0.1 : 0);
+  const chance = Math.max(0.1, Math.min(0.94, (aimed ? 0.84 : 0.68) + (equippedItem("primary")?.accuracyModifier ?? 0) + opticBonus - conditionPenalty - (state.enemy.state === "FLANKING" ? 0.1 : 0) - survivalPenalty));
+  if (Math.random() < chance) {
+    const damage = (aimed ? 38 : 26) + (equippedItem("primary")?.damageBonus ?? 0);
     state.enemy.hp = Math.max(0, state.enemy.hp - damage);
     log(`你${aimed ? "瞄準點射" : "快速射擊"}命中 ${state.enemy.name}（-${damage} HP）。`, "tag-ok");
   } else {
     log(`射擊未命中 ${state.enemy.name}。`, "tag-warn");
   }
   if (state.enemy.hp <= 0) {
-    const drop = weightedLoot(state.enemy.lootTable);
-    if (drop && state.raidBag.length < BACKPACK_CAPACITY) state.raidBag.push(drop);
-    const dropMessage = drop
-      ? state.raidBag.includes(drop) ? ` 撿到：${drop.name}。` : ` 背包已滿，未能拾取 ${drop.name}。`
-      : "";
-    log(`${state.enemy.name} 已清除。${dropMessage}`, "tag-ok");
+    state.deadEnemyInventory = [...(state.enemy.inventory ?? []), weightedLoot(state.enemy.lootTable)].filter(Boolean);
+    log(`${state.enemy.name} 已清除。屍體背包可在 Looting 模式搜尋。`, "tag-ok");
     state.enemy = null;
+    state.raidMode = "looting";
   } else {
+    updateEnemyState();
     enemyTurn();
   }
   render();
 }
 
-function lootRoom() {
-  const point = map.lootPoints.find((lootPoint) => lootPoint.buildingId === currentBuilding().id);
-  if (!point || state.searchedLootPoints.includes(point.id)) return;
-  if (state.raidBag.length >= BACKPACK_CAPACITY) {
-    log("背包已滿，先將物品放入安全箱或前往下一個建築。", "tag-warn");
+function lootRoom(pointId) {
+  const point = state.raidLootPoints.find((lootPoint) => lootPoint.id === pointId && lootPoint.buildingId === currentBuilding().id && !lootPoint.searched);
+  if (!point) return;
+  if (raidInventoryCount() >= totalRaidCapacity()) {
+    log("所有戰術容器皆已滿，請整理物品後再搜刮。", "tag-warn");
     return;
   }
+  if (point.requiresKey && !allRaidItems().some((item) => item.id === point.requiresKey) && !state.stash.some((item) => item.id === point.requiresKey)) {
+    log(`需要鑰匙才能開啟：${point.name}。`, "tag-warn");
+    return;
+  }
+  point.searched = true;
+  point.opened = true;
   state.searchedLootPoints.push(point.id);
-  state.noise += 18;
+  addActionCost({ noise: 18, energy: 7, hydration: 4 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
   const item = weightedLoot(point.lootTable);
-  if (item) state.raidBag.push(item);
-  log(`${point.name}搜刮完成：${item?.name ?? "沒有找到物資"}（噪音 +18）。`);
-  if (Math.random() < Math.min(0.85, 0.3 + state.noise * 0.003)) {
+  const placed = item ? placeRaidItem(item) : false;
+  log(`${point.name}搜刮完成：${item ? placed ? item.name : "容器已滿" : "沒有找到物資"}（噪音增加）。`);
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  updateEnemyState();
+  if (Math.random() < Math.min(0.85, 0.2 + state.noise * 0.006)) {
     state.enemy = spawnEnemy();
+    state.raidMode = "combat";
+    updateEnemyState();
     log(`翻找引來了 ${state.enemy.name}！`, "tag-warn");
   }
   render();
@@ -223,28 +421,108 @@ function currentBuilding() {
 }
 
 function advanceBuilding() {
-  if (state.buildingIndex < map.buildings.length - 1) {
-    state.buildingIndex += 1;
-    state.noise = Math.max(0, state.noise - 10);
-    log(`抵達：${currentBuilding().name}（區域 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
-    if (Math.random() < 0.45) {
-      state.enemy = spawnEnemy();
-      log(`前方出現 ${state.enemy.name}！`, "tag-warn");
-    }
-  } else {
-    setPhase(GamePhase.EXTRACTING);
-    state.extractTurnsLeft = map.extractTurns;
-    const exit = map.exits[Math.floor(Math.random() * map.exits.length)];
-    log(`抵達撤離點：${exit}！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
-    if (Math.random() < 0.55) {
-      state.enemy = spawnEnemy();
-      log(`撤離點遭到 ${state.enemy.name} 伏擊！`, "tag-danger");
-    }
+  const next = map.buildings[state.buildingIndex + 1];
+  if (next) moveToBuilding(next.id);
+  else beginExtraction();
+}
+
+function moveToBuilding(buildingId) {
+  if (state.enemy || state.phase !== GamePhase.IN_RAID) return;
+  const target = map.buildings.find((building) => building.id === buildingId);
+  if (!target || !currentBuilding().connections?.includes(target.id)) return;
+  if (target.locked && !allRaidItems().some((item) => item.id === target.keyRequired)) {
+    log(`${target.name}門禁上鎖，需要鑰匙卡：${target.keyRequired}。`, "tag-warn");
+    return;
+  }
+  addActionCost({ noise: isOverweight() ? 9 : 5, energy: 12, hydration: 5 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  state.buildingIndex = map.buildings.indexOf(target);
+  state.inCover = false;
+  log(`移動至 ${target.name}（節點 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
+  if (Math.random() < Math.min(0.75, 0.18 + state.noise * 0.006)) {
+    state.enemy = spawnEnemy();
+    updateEnemyState();
+    log(`${state.enemy.name} 注意到你的動靜！`, "tag-warn");
   }
   render();
 }
 
+function beginExtraction() {
+  setPhase(GamePhase.EXTRACTING);
+  state.extractTurnsLeft = map.extractTurns;
+  const exit = map.exits[Math.floor(Math.random() * map.exits.length)];
+  log(`抵達撤離點：${exit}！需撐過 ${state.extractTurnsLeft} 回合撤離倒數。`, "tag-ok");
+  if (Math.random() < 0.55) {
+    state.enemy = spawnEnemy();
+    updateEnemyState();
+    log(`撤離點遭到 ${state.enemy.name} 伏擊！`, "tag-danger");
+  }
+  render();
+}
+
+function toggleRaidMode() {
+  if (state.enemy) return;
+  state.raidMode = state.raidMode === "combat" ? "looting" : "combat";
+  log(state.raidMode === "looting" ? "切換至搜刮模式：檢查當前容器與敵人遺留物資。" : "切換至交戰模式：武器就緒。");
+  render();
+}
+
+function takeCover() {
+  addActionCost({ noise: 1, energy: 5, hydration: 2 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  state.inCover = true;
+  state.raidMode = "combat";
+  log(`已進入掩體（掩體係數 ${Math.round((currentBuilding().cover ?? 0) * 100)}%），敵方命中率降低。`, "tag-ok");
+  if (state.enemy) enemyTurn();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
+}
+
+function suppressEnemy() {
+  if (!state.enemy) return;
+  addActionCost({ noise: 28, energy: 14, hydration: 4 });
+  if (state.phase === GamePhase.RAID_RESULT || !state.enemy) return;
+  state.enemy.suppressedTurns = 1;
+  state.enemy.accuracy = Math.max(0.1, state.enemy.accuracy - 0.18);
+  log(`壓制火力迫使 ${state.enemy.name} 暫避，命中率下降。`, "tag-warn");
+  updateEnemyState();
+  enemyTurn();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
+}
+
+function tacticalRetreat() {
+  if (state.phase !== GamePhase.IN_RAID || state.buildingIndex === 0) return;
+  const previous = map.buildings[state.buildingIndex - 1];
+  if (!currentBuilding().connections?.includes(previous.id)) return;
+  if (previous.locked && !allRaidItems().some((item) => item.id === previous.keyRequired)) {
+    log(`${previous.name}門禁上鎖，無法撤退進入；需要鑰匙卡：${previous.keyRequired}。`, "tag-warn");
+    return;
+  }
+  addActionCost({ noise: 10, energy: 16, hydration: 6 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  state.buildingIndex -= 1;
+  log(`戰術撤退至 ${previous.name}。`, "tag-warn");
+  if (state.enemy) enemyTurn();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
+}
+
+function lootDeadEnemy(index) {
+  const item = state.deadEnemyInventory[index];
+  if (!item || raidInventoryCount() >= totalRaidCapacity()) {
+    log("戰術容器已滿，無法搜刮敵人物品。", "tag-warn");
+    return;
+  }
+  addActionCost({ noise: 7, energy: 6, hydration: 3 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
+  state.deadEnemyInventory.splice(index, 1);
+  placeRaidItem(item);
+  log(`從敵人背包取得：${item.name}。`, "tag-ok");
+  if (state.enemy) enemyTurn();
+  if (state.phase !== GamePhase.RAID_RESULT) render();
+}
+
 function holdExtract() {
+  addActionCost({ noise: 2, energy: 8, hydration: 5 });
+  if (state.phase !== GamePhase.EXTRACTING || state.phase === GamePhase.RAID_RESULT) return;
   if (state.enemy) enemyTurn();
   if (state.phase !== GamePhase.EXTRACTING) return;
   state.extractTurnsLeft -= 1;
@@ -254,20 +532,44 @@ function holdExtract() {
 }
 
 function moveToSafeBox(index) {
-  if (state.safeBox.length >= SAFE_CONTAINER_CAPACITY || !state.raidBag[index]) return;
-  const [item] = state.raidBag.splice(index, 1);
+  const source = index.container ?? "backpack";
+  if (state.safeBox.length >= SAFE_CONTAINER_CAPACITY) return;
+  const [item] = getRaidContainer(source).splice(index.index ?? index, 1);
+  if (!item) return;
   state.safeBox.push(item);
+  addActionCost({ noise: 1, energy: 2, hydration: 1 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
   log(`${item.name} 已放入安全箱；陣亡時仍會保留。`, "tag-ok");
+  if (state.enemy) enemyTurn();
+  if (state.phase === GamePhase.RAID_RESULT) return;
   render();
 }
 
 function useBandage(index) {
-  const item = state.raidBag[index];
-  if (!item?.heal || state.hp >= state.maxHp) return;
-  const healed = Math.min(item.heal, state.maxHp - state.hp);
-  state.hp += healed;
-  state.raidBag.splice(index, 1);
-  log(`使用${item.name}，恢復 ${healed} HP。`, "tag-ok");
+  const container = index.container ?? "backpack";
+  const itemIndex = index.index ?? index;
+  const bag = getRaidContainer(container);
+  const item = bag[itemIndex];
+  if (!item || (!item.heal && !item.hydrationRestore && !item.energyRestore)) return;
+  if (item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding")) return;
+  const [used] = bag.splice(itemIndex, 1);
+  if (used.heal) {
+    const injured = BODY_PARTS.filter(([id]) => state.bodyHealth[id] < BODY_PARTS.find((part) => part[0] === id)[2]);
+    let remaining = used.heal;
+    for (const [id, , max] of injured.sort((a, b) => state.bodyHealth[a[0]] / BODY_PARTS.find((part) => part[0] === a[0])[2] - state.bodyHealth[b[0]] / BODY_PARTS.find((part) => part[0] === b[0])[2])) {
+      const restored = Math.min(remaining, max - state.bodyHealth[id]);
+      state.bodyHealth[id] += restored;
+      remaining -= restored;
+      if (!remaining) break;
+    }
+    state.conditions = state.conditions.filter((condition) => condition !== "Bleeding");
+    log(`使用${used.name}，治療傷勢並止血。`, "tag-ok");
+  }
+  if (used.hydrationRestore) state.hydration = Math.min(100, state.hydration + used.hydrationRestore);
+  if (used.energyRestore) state.energy = Math.min(100, state.energy + used.energyRestore);
+  if (used.hydrationRestore || used.energyRestore) log(`使用${used.name}，補充生存狀態。`, "tag-ok");
+  addActionCost({ noise: 0, energy: 2, hydration: 1 });
+  if (state.phase === GamePhase.RAID_RESULT) return;
   if (state.enemy) enemyTurn();
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
@@ -282,13 +584,14 @@ function stashItem(index) {
 }
 
 function takeFromStash(index) {
-  if (state.backpack.length >= BACKPACK_CAPACITY) {
-    log("背包已滿，無法從倉庫取出物品。", "tag-warn");
+  const destination = ["tacticalRig", "pocket", "backpack"].find((container) => state[container].length < CONTAINER_CAPACITY[container]);
+  if (!destination) {
+    log("戰術容器已滿，無法從倉庫取出物品。", "tag-warn");
     return;
   }
   const [item] = state.stash.splice(index, 1);
   if (!item) return;
-  state.backpack.push(item);
+  state[destination].push(item);
   persistHideout();
   render();
 }
@@ -297,6 +600,29 @@ function storeBackpackItem(index) {
   const [item] = state.backpack.splice(index, 1);
   if (!item) return;
   state.stash.push(item);
+  persistHideout();
+  render();
+}
+
+function storeContainerItem(container, index) {
+  const item = state[container].splice(index, 1)[0];
+  if (!item) return;
+  state.stash.push(item);
+  persistHideout();
+  render();
+}
+
+function equipFromStash(index) {
+  const candidate = state.stash[index];
+  if (!candidate?.equipmentSlot) return;
+  const slot = candidate.equipmentSlot;
+  const previousId = state.equipment[slot];
+  const [item] = state.stash.splice(index, 1);
+  if (previousId) {
+    const previous = items.find((entry) => entry.id === previousId);
+    if (previous) state.stash.push(structuredClone(previous));
+  }
+  state.equipment[slot] = item.id;
   persistHideout();
   render();
 }
@@ -355,14 +681,29 @@ async function importSave(file) {
     state.hp = imported.maxHp;
     state.maxHp = imported.maxHp;
     state.backpack = imported.backpack.slice(0, BACKPACK_CAPACITY);
+    state.tacticalRig = imported.tacticalRig.slice(0, CONTAINER_CAPACITY.tacticalRig);
+    state.pocket = imported.pocket.slice(0, CONTAINER_CAPACITY.pocket);
     state.safeBox = imported.safeBox.slice(0, SAFE_CONTAINER_CAPACITY);
     state.stash = imported.stash;
+    state.equipment = { ...DEFAULT_EQUIPMENT, ...imported.equipment };
+    state.bodyHealth = { ...INITIAL_BODY_HEALTH, ...(imported.bodyHealth ?? {}) };
+    state.hydration = imported.hydration;
+    state.energy = imported.energy;
+    state.conditions = imported.conditions;
     machine.reset(GamePhase.HIDEOUT);
     state.phase = machine.phase;
     state.buildingIndex = 0;
     state.noise = 0;
     state.extractTurnsLeft = 0;
     state.raidBag = [];
+    state.raidRig = [];
+    state.raidPocket = [];
+    state.raidLootPoints = [];
+    state.searchedLootPoints = [];
+    state.deadEnemyInventory = [];
+    state.raidMode = "combat";
+    state.inCover = false;
+    state.fieldMods = {};
     state.enemy = null;
     state.raidResult = null;
     state.hideoutTab = "loadout";
@@ -387,6 +728,14 @@ function makeButton(label, handler, { disabled = false, className = "small-butto
 function itemRow(item, actions = []) {
   const row = document.createElement("div");
   row.className = "item-row";
+  row.title = [
+    item.category,
+    item.weight !== undefined ? `${item.weight} kg` : null,
+    item.armor ? `Armor ${item.armor}` : null,
+    item.heal ? `Heal ${item.heal}` : null,
+    item.hydrationRestore ? `Hydration +${item.hydrationRestore}` : null,
+    item.energyRestore ? `Energy +${item.energyRestore}` : null
+  ].filter(Boolean).join(" · ");
   const name = document.createElement("span");
   name.className = "item-name";
   name.textContent = item.name;
@@ -405,19 +754,25 @@ function itemRow(item, actions = []) {
 
 function renderLoadout() {
   const character = document.querySelector("#loadoutCharacter");
-  const weight = calculateWeight(state.backpack) + calculateWeight(state.safeBox) + 3.2;
+  character.hidden = state.characterTab !== "loadout";
+  document.querySelector("#healthStats").hidden = state.characterTab !== "health";
+  const weight = totalLoadoutWeight();
   character.replaceChildren();
-  character.append(metricGrid([["TOTAL HP", `${state.maxHp} / ${state.maxHp}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`]]));
+  if (state.characterTab === "health") {
+    renderHealthStats(character, weight);
+    return;
+  }
+  character.append(metricGrid([["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`]]));
   appendSectionLabel(character, "BASIC EQUIPMENT");
   const equipmentList = document.createElement("div");
   equipmentList.className = "equipment-list";
-  equipment.forEach(([slot, value]) => {
+  EQUIPMENT_SLOTS.forEach(([slot, label]) => {
     const row = document.createElement("div");
     row.className = "equipment-row";
     const slotLabel = document.createElement("span");
     const slotValue = document.createElement("strong");
-    slotLabel.textContent = slot;
-    slotValue.textContent = value;
+    slotLabel.textContent = label;
+    slotValue.textContent = equippedItem(slot)?.name ?? "空";
     row.append(slotLabel, slotValue);
     equipmentList.append(row);
   });
@@ -425,6 +780,12 @@ function renderLoadout() {
 
   const inventory = document.querySelector("#loadoutInventory");
   inventory.replaceChildren();
+  inventory.append(inventoryGroup("Tactical Rig", state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, (item, index) => [
+    { label: "存倉", handler: () => storeContainerItem("tacticalRig", index) }
+  ]));
+  inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
+    { label: "存倉", handler: () => storeContainerItem("pocket", index) }
+  ]));
   inventory.append(inventoryGroup("Backpack", state.backpack, `${state.backpack.length}/${BACKPACK_CAPACITY} slots`, (item, index) => [
     { label: "存入倉庫", handler: () => storeBackpackItem(index) }
   ]));
@@ -432,6 +793,25 @@ function renderLoadout() {
     { label: "轉入倉庫", handler: moveSafeBoxToStash },
     { label: "出售", handler: sellSafeBoxItem }
   ]));
+}
+
+function renderHealthStats(parent, weight) {
+  const health = document.querySelector("#healthStats");
+  document.querySelector("#loadoutCharacter").hidden = true;
+  health.hidden = false;
+  health.replaceChildren(metricGrid([
+    ["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`],
+    ["HYDRATION", `${state.hydration}%`], ["ENERGY", `${state.energy}%`]
+  ]));
+  appendSectionLabel(health, "BODY HEALTH");
+  const parts = document.createElement("div");
+  parts.className = "body-health-list";
+  BODY_PARTS.forEach(([id, label, max]) => parts.append(statusMetric(label, state.bodyHealth[id], max)));
+  health.append(parts);
+  const conditions = document.createElement("div");
+  conditions.className = "condition-list";
+  conditions.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
+  health.append(conditions);
 }
 
 function renderStorage() {
@@ -451,7 +831,8 @@ function renderStorage() {
   list.className = "item-list";
   if (!state.stash.length) list.textContent = "倉庫尚無戰利品";
   state.stash.forEach((item, index) => list.append(itemRow(item, [
-    { label: "取出", handler: () => takeFromStash(index), disabled: state.backpack.length >= BACKPACK_CAPACITY },
+    ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index) }] : []),
+    { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) },
     { label: "出售", handler: () => stashItem(index) }
   ])));
   group.append(list);
@@ -483,7 +864,7 @@ function renderDeploy() {
     const row = document.createElement("div");
     row.className = `route-row${index === 0 ? " active" : ""}`;
     row.innerHTML = `<span>${index === 0 ? "◉" : "○"} 出生點</span><strong></strong>`;
-    row.querySelector("strong").textContent = spawn;
+    row.querySelector("strong").textContent = spawn.name;
     routeList.append(row);
   });
   map.exits.forEach((exit) => {
@@ -508,7 +889,10 @@ function renderDeploy() {
   const checklist = document.createElement("ul");
   checklist.className = "preflight-list";
   const lines = [
-    ["武器", "制式步槍"],
+    ["武器", equippedItem("primary")?.name ?? "未裝備"],
+    ["負重", `${totalLoadoutWeight().toFixed(1)} kg${isOverweight() ? " · 超重" : ""}`],
+    ["Total HP", `${totalBodyHealth()}/${TOTAL_BODY_HP}${state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0 ? " · 無法部署" : ""}`],
+    ["Tactical Rig / Pocket", `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} · ${state.pocket.length}/${CONTAINER_CAPACITY.pocket} 格`],
     ["背包", `${state.backpack.length}/${BACKPACK_CAPACITY} 格`],
     ["安全箱", `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} 格（陣亡保留）`],
     ["預計噪音基線", `${map.baseNoise}`],
@@ -540,8 +924,15 @@ function renderRaidMap() {
   map.buildings.forEach((building, index) => {
     const node = document.createElement("div");
     node.className = `route-node${index < state.buildingIndex ? " done" : ""}${index === state.buildingIndex ? " current" : ""}`;
-    node.innerHTML = `<span class="node-marker"></span><span><strong></strong>${building.type === "indoor" ? "室內" : "戶外"}${map.lootPoints.some((point) => point.buildingId === building.id) ? " · 搜刮點" : ""}</span>`;
+    const lootPoints = state.raidLootPoints.filter((point) => point.buildingId === building.id);
+    const lootStatus = lootPoints.length ? ` · ${lootPoints.filter((point) => point.searched).length}/${lootPoints.length} 已搜` : "";
+    node.innerHTML = `<span class="node-marker"></span><span><strong></strong>${building.type === "indoor" ? "室內" : "戶外"} · 掩體 ${Math.round((building.cover ?? 0) * 100)}%${lootStatus}</span>`;
     node.querySelector("strong").textContent = `${index + 1}. ${building.name}`;
+    if (state.phase === GamePhase.IN_RAID && currentBuilding().connections?.includes(building.id) && !state.enemy) {
+      node.append(makeButton(building.locked && !allRaidItems().some((item) => item.id === building.keyRequired) ? "需鑰匙" : "移動", () => moveToBuilding(building.id), {
+        disabled: building.locked && !allRaidItems().some((item) => item.id === building.keyRequired)
+      }));
+    }
     list.append(node);
   });
   const exit = document.createElement("div");
@@ -553,31 +944,44 @@ function renderRaidMap() {
 function renderRaidInventory() {
   const inventory = document.querySelector("#raidInventory");
   inventory.replaceChildren();
-  const heading = document.createElement("div");
-  heading.className = "inventory-group-heading";
-  heading.innerHTML = `<span>Backpack</span><small>${state.raidBag.length}/${BACKPACK_CAPACITY}</small>`;
-  inventory.append(heading);
-  const bag = document.createElement("div");
-  bag.className = "item-list";
-  if (!state.raidBag.length) bag.textContent = "空";
-  state.raidBag.forEach((item, index) => {
-    const actions = [];
-    if (item.heal) actions.push({ label: "使用", handler: () => useBandage(index), disabled: state.hp >= state.maxHp });
-    actions.push({ label: "入箱", handler: () => moveToSafeBox(index), disabled: state.safeBox.length >= SAFE_CONTAINER_CAPACITY });
-    bag.append(itemRow(item, actions));
+  [
+    ["Tactical Rig", "raidRig", CONTAINER_CAPACITY.tacticalRig],
+    ["Pocket", "raidPocket", CONTAINER_CAPACITY.pocket],
+    ["Backpack", "raidBag", CONTAINER_CAPACITY.backpack]
+  ].forEach(([title, key, capacity]) => {
+    const list = state[key];
+    const group = inventoryGroup(title, list, `${list.length}/${capacity}`, (item, index) => {
+      const actions = [];
+      if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useBandage({ container: key, index }), disabled: item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding") });
+      actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= SAFE_CONTAINER_CAPACITY });
+      return actions;
+    });
+    inventory.append(group);
   });
-  inventory.append(bag);
   inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`));
+  if (state.deadEnemyInventory.length) {
+    inventory.append(inventoryGroup("Enemy Remains", state.deadEnemyInventory, `${state.deadEnemyInventory.length} items`, (item, index) => [
+      { label: "搜刮", handler: () => lootDeadEnemy(index), disabled: raidInventoryCount() >= totalRaidCapacity() }
+    ]));
+  }
 }
 
 function renderRaid() {
   const currentLocation = state.phase === GamePhase.EXTRACTING ? "撤離點" : currentBuilding().name;
   document.querySelector("#locationView").textContent = currentLocation;
+  state.hp = totalBodyHealth();
+  state.maxHp = TOTAL_BODY_HP;
   document.querySelector("#raidStatus").innerHTML = `<span>HP <strong>${state.hp}/${state.maxHp}</strong></span><span>NOISE <strong>${state.noise}</strong></span><span>AREA <strong>${Math.min(state.buildingIndex + 1, map.buildings.length)}/${map.buildings.length}</strong></span>`;
   document.querySelector("#raidCharacter").replaceChildren(
     statusMetric("Total HP", state.hp, state.maxHp),
-    statusMetric("Noise", state.noise, 100)
+    statusMetric("Hydration", state.hydration, 100),
+    statusMetric("Energy", state.energy, 100),
+    statusMetric("Noise", state.noise, Math.max(100, state.noise))
   );
+  const active = document.createElement("div");
+  active.className = "condition-list";
+  active.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
+  document.querySelector("#raidCharacter").append(active);
   renderRaidMap();
   renderRaidInventory();
   renderRaidActions();
@@ -586,20 +990,49 @@ function renderRaid() {
 function renderRaidActions() {
   const actions = document.querySelector("#actions");
   actions.replaceChildren();
+  if (state.phase === GamePhase.IN_RAID) actions.append(makeButton(state.raidMode === "combat" ? "模式：Combat" : "模式：Looting", toggleRaidMode));
   if (state.phase === GamePhase.IN_RAID) {
-    if (state.enemy) {
-      actions.append(makeButton("快速射擊", () => fireShot(false), { className: "primary-button" }));
-      actions.append(makeButton("瞄準點射", () => fireShot(true)));
+    if (state.raidMode === "combat") {
+      if (state.enemy) {
+        actions.append(makeButton("快速射擊", () => fireShot(false), { className: "primary-button" }));
+        actions.append(makeButton("瞄準點射", () => fireShot(true)));
+        actions.append(makeButton("壓制射擊", suppressEnemy));
+        actions.append(makeButton(state.inCover ? "離開掩體" : "尋找掩體", () => {
+          state.inCover = !state.inCover;
+          if (state.inCover) takeCover();
+          else render();
+        }));
+        actions.append(makeButton("戰術撤退", tacticalRetreat, { disabled: state.buildingIndex === 0 }));
+      } else {
+        actions.append(makeButton("前往下一節點", advanceBuilding, { className: "primary-button" }));
+      }
     } else {
-      const point = map.lootPoints.find((entry) => entry.buildingId === currentBuilding().id);
-      const searched = point && state.searchedLootPoints.includes(point.id);
-      actions.append(makeButton(searched ? "已搜刮" : "搜刮建築", lootRoom, { disabled: searched || !point || state.raidBag.length >= BACKPACK_CAPACITY, className: "primary-button" }));
-      actions.append(makeButton(state.buildingIndex < map.buildings.length - 1 ? "前往下一建築" : "前往撤離點", advanceBuilding));
+      const points = state.raidLootPoints.filter((point) => point.buildingId === currentBuilding().id && !point.searched);
+      points.forEach((point) => actions.append(makeButton(`搜刮：${point.name}`, () => lootRoom(point.id), {
+        disabled: raidInventoryCount() >= totalRaidCapacity() || (point.requiresKey && !allRaidItems().some((item) => item.id === point.requiresKey)),
+        className: "primary-button"
+      })));
+      if (state.deadEnemyInventory.length) actions.append(makeButton(`搜刮敵人遺留物 (${state.deadEnemyInventory.length})`, () => lootDeadEnemy(0)));
+      if (!points.length && !state.deadEnemyInventory.length) actions.append(makeButton("沒有可搜刮物資", () => {}, { disabled: true }));
+      if (!state.enemy) actions.append(makeButton("恢復交戰模式", toggleRaidMode));
     }
   } else if (state.phase === GamePhase.EXTRACTING) {
-    if (state.enemy) actions.append(makeButton("瞄準點射", () => fireShot(true), { className: "primary-button" }));
+    if (state.enemy) {
+      actions.append(makeButton("瞄準點射", () => fireShot(true), { className: "primary-button" }));
+      actions.append(makeButton("壓制射擊", suppressEnemy));
+      actions.append(makeButton(state.inCover ? "離開掩體" : "尋找掩體", takeCover));
+    }
     actions.append(makeButton("固守撤離倒數", holdExtract, { className: "primary-button" }));
   }
+}
+
+function setCharacterTab(tab) {
+  state.characterTab = tab;
+  document.querySelectorAll("[data-character-tab]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.characterTab === tab);
+    button.setAttribute("aria-selected", String(button.dataset.characterTab === tab));
+  });
+  renderLoadout();
 }
 
 function renderResult() {
@@ -630,10 +1063,6 @@ function render() {
   if (state.phase === GamePhase.HIDEOUT) renderHideout();
   if (state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING) renderRaid();
   if (state.phase === GamePhase.RAID_RESULT) renderResult();
-}
-
-function calculateWeight(itemsInBag) {
-  return itemsInBag.reduce((sum, item) => sum + (item.weight ?? (item.category === "medical" ? 0.2 : 0.5)), 0);
 }
 
 function metricGrid(metrics) {
@@ -702,6 +1131,10 @@ document.querySelectorAll("[data-hideout-tab]").forEach((button) => {
 document.querySelectorAll("[data-deploy-tab]").forEach((button) => {
   button.addEventListener("click", () => setDeployTab(button.dataset.deployTab));
 });
+document.querySelectorAll("[data-character-tab]").forEach((button) => {
+  button.addEventListener("click", () => setCharacterTab(button.dataset.characterTab));
+});
+document.querySelector("#restoreCharacter").addEventListener("click", restoreAtHideout);
 document.querySelector("#backToHideout").addEventListener("click", returnToHideout);
 document.querySelector("#exportSave").addEventListener("click", downloadSave);
 document.querySelector("#importSave").addEventListener("click", () => document.querySelector("#importFile").click());
