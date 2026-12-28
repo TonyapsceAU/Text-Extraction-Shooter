@@ -53,7 +53,9 @@
     - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character
         - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
         - action-log：戰鬥／搜刮／噪音／事件紀錄
-        - character：HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
+        - character：
+            - OPERATOR STATUS : HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
+            - loadout 
     - actions
         - combat：交火選項（快速射擊、瞄準點射、壓制、掩體切換、撤退）
         - looting：搜刮容器／屍體、檢視掉落、轉移至 Rig/Backpack/Safe Container
@@ -214,11 +216,10 @@ missing item detail
 should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
     need to design map
 some missing translation
-cant skip loaction , stick on not having cards
 sort inventory
-no need to switch combat and looting
-tacktical retrat shold just leav the location
 enemies should have same health mechanic as player
-tachtical rig and back pack should allow player to equipt rig and bags and the slots should determin by eqipment
 add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
+in raid should be able to switch staus and loadout
+better storage ui/ stack or grid
+the invertory's Tactical Rig and Backpack should also show the rig and bag 's name character equiped

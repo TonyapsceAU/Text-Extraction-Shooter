@@ -192,4 +192,6 @@ footer span { padding: 0 5px; color: var(--accent); }
 .equipment-slot-pistol { grid-column: 3; grid-row: 3; }
 .equipment-slot-secondary { grid-column: 1 / span 2; grid-row: 4; }
 .equipment-slot-melee { grid-column: 3; grid-row: 4; }
+.equipment-slot-tacticalRig { grid-column: 1; grid-row: 5; }
+.equipment-slot-backpack { grid-column: 2 / span 2; grid-row: 5; }
 .equipment-slot-equipped { border-color: #3d4a3b; }

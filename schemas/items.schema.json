@@ -13,6 +13,7 @@
       "heal": { "type": "integer", "minimum": 0 },
       "weight": { "type": "number", "minimum": 0 },
       "equipmentSlot": { "type": "string" },
+      "slots": { "type": "integer", "minimum": 0 },
       "armor": { "type": "integer", "minimum": 0 },
       "modSlot": { "type": "string" },
       "noiseModifier": { "type": "number" },

@@ -18,9 +18,7 @@ const machine = new GameStateMachine();
 const map = maps[0];
 const scavenger = enemyTemplates.find((enemy) => enemy.id === "scavenger") ?? enemyTemplates[0];
 const bandage = items.find((item) => item.id === "bandage");
-const BACKPACK_CAPACITY = 5;
 const SAFE_CONTAINER_CAPACITY = 1;
-const CONTAINER_CAPACITY = { tacticalRig: 2, pocket: 2, backpack: BACKPACK_CAPACITY, safeBox: SAFE_CONTAINER_CAPACITY };
 const BODY_PARTS = [
   ["head", "Head", 35], ["thorax", "Thorax", 85], ["stomach", "Stomach", 70],
   ["leftArm", "Left Arm", 60], ["rightArm", "Right Arm", 60],
@@ -29,22 +27,36 @@ const BODY_PARTS = [
 const TOTAL_BODY_HP = BODY_PARTS.reduce((sum, [, , hp]) => sum + hp, 0);
 const EQUIPMENT_SLOTS = [
   ["earpiece", "Earpiece"], ["helmet", "Helmet"], ["faceCover", "Face Cover"], ["eyewear", "Eyewear"],
-  ["armorVest", "Armor Vest"], ["primary", "Sling"], ["secondary", "Back"], ["pistol", "Holster"], ["melee", "Melee"]
+  ["armorVest", "Armor Vest"], ["primary", "Sling"], ["secondary", "Back"], ["pistol", "Holster"], ["melee", "Melee"],
+  ["tacticalRig", "Tactical Rig"], ["backpack", "Backpack"]
 ];
 const DEFAULT_EQUIPMENT = {
   primary: "starter-rifle", secondary: null, helmet: "field-helmet", armorVest: "armor-vest", earpiece: "earpiece-basic",
-  faceCover: null, eyewear: null, pistol: null, melee: null
+  faceCover: null, eyewear: null, pistol: null, melee: null, tacticalRig: "starter-rig", backpack: "field-backpack"
+};
+const initialEquipment = { ...DEFAULT_EQUIPMENT, ...(persisted.equipment ?? {}) };
+const initialFacilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) };
+function gearCapacity(slot, equipment = initialEquipment, facilities = initialFacilities) {
+  const gear = items.find((item) => item.id === equipment[slot]);
+  if (!gear) return 0;
+  return (gear.slots ?? 0) + (slot === "backpack" ? (facilities.storage ?? 0) * 2 : 0);
+}
+const CONTAINER_CAPACITY = {
+  tacticalRig: gearCapacity("tacticalRig"),
+  pocket: 2,
+  backpack: gearCapacity("backpack"),
+  safeBox: SAFE_CONTAINER_CAPACITY
 };
 const INITIAL_BODY_HEALTH = Object.fromEntries(BODY_PARTS.map(([id, , max]) => [id, max]));
 
 const state = {
   ...persisted,
   backpack: Array.isArray(persisted.backpack) ? persisted.backpack : [],
-  tacticalRig: Array.isArray(persisted.tacticalRig) ? persisted.tacticalRig.slice(0, CONTAINER_CAPACITY.tacticalRig) : [],
+  tacticalRig: Array.isArray(persisted.tacticalRig) ? persisted.tacticalRig : [],
   pocket: Array.isArray(persisted.pocket) ? persisted.pocket.slice(0, CONTAINER_CAPACITY.pocket) : [],
   safeBox: Array.isArray(persisted.safeBox) ? persisted.safeBox.slice(0, SAFE_CONTAINER_CAPACITY) : [],
   stash: Array.isArray(persisted.stash) ? persisted.stash : [],
-  equipment: { ...DEFAULT_EQUIPMENT, ...(persisted.equipment ?? {}) },
+  equipment: initialEquipment,
   bodyHealth: persisted.bodyHealth ?? { ...INITIAL_BODY_HEALTH },
   hydration: persisted.hydration ?? 100,
   energy: persisted.energy ?? 100,
@@ -53,7 +65,7 @@ const state = {
   missions: persisted.missions ?? {},
   storyQuests: persisted.storyQuests ?? {},
   npcReputation: persisted.npcReputation ?? {},
-  facilities: { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) },
+  facilities: initialFacilities,
   skills: persisted.skills ?? {
     marksmanship: { level: 0, xp: 0 }, scavenging: { level: 0, xp: 0 }, endurance: { level: 0, xp: 0 }
   },
@@ -88,7 +100,10 @@ const state = {
 let raidRandom = createSeededRandom(state.seed);
 let audioContext = null;
 
-CONTAINER_CAPACITY.backpack += (state.facilities.storage ?? 0) * 2;
+function updateContainerCapacities() {
+  CONTAINER_CAPACITY.tacticalRig = gearCapacity("tacticalRig", state.equipment, state.facilities);
+  CONTAINER_CAPACITY.backpack = gearCapacity("backpack", state.equipment, state.facilities);
+}
 
 function log(message, cls = "") {
   const el = document.querySelector("#log");
@@ -345,7 +360,7 @@ function upgradeFacility(facilityId) {
   if (!facility || cost === undefined || state.credits < cost) return;
   state.credits -= cost;
   state.facilities[facilityId] = level + 1;
-  if (facilityId === "storage") CONTAINER_CAPACITY.backpack += 2;
+  if (facilityId === "storage") updateContainerCapacities();
   log(`${facility.name}升級至 Lv.${level + 1}。`, "tag-ok");
   persistHideout();
   render();
@@ -1115,6 +1130,13 @@ function equipFromStash(index) {
   const candidate = state.stash[index];
   if (!candidate?.equipmentSlot) return;
   const slot = candidate.equipmentSlot;
+  if (slot === "tacticalRig" || slot === "backpack") {
+    const capacity = (candidate.slots ?? 0) + (slot === "backpack" ? (state.facilities.storage ?? 0) * 2 : 0);
+    if (state[slot].length > capacity) {
+      log(`先收起 ${slot === "tacticalRig" ? "戰術胸掛" : "背包"}內多出的物品，才能更換裝備。`, "tag-warn");
+      return;
+    }
+  }
   const previousId = state.equipment[slot];
   const [item] = state.stash.splice(index, 1);
   if (previousId) {
@@ -1122,6 +1144,21 @@ function equipFromStash(index) {
     if (previous) state.stash.push(structuredClone(previous));
   }
   state.equipment[slot] = item.id;
+  updateContainerCapacities();
+  persistHideout();
+  render();
+}
+
+function unequipContainerGear(slot) {
+  if (state[slot].length) {
+    log("請先清空容器，再卸下裝備。", "tag-warn");
+    return;
+  }
+  const item = equippedItem(slot);
+  if (!item) return;
+  state.equipment[slot] = null;
+  state.stash.push(structuredClone(item));
+  updateContainerCapacities();
   persistHideout();
   render();
 }
@@ -1180,13 +1217,13 @@ async function importSave(file) {
     state.hp = imported.maxHp;
     state.maxHp = imported.maxHp;
     state.facilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...imported.facilities };
-    CONTAINER_CAPACITY.backpack = BACKPACK_CAPACITY + state.facilities.storage * 2;
-    state.backpack = imported.backpack.slice(0, CONTAINER_CAPACITY.backpack);
-    state.tacticalRig = imported.tacticalRig.slice(0, CONTAINER_CAPACITY.tacticalRig);
+    state.equipment = { ...DEFAULT_EQUIPMENT, ...imported.equipment };
+    updateContainerCapacities();
+    state.backpack = imported.backpack;
+    state.tacticalRig = imported.tacticalRig;
     state.pocket = imported.pocket.slice(0, CONTAINER_CAPACITY.pocket);
     state.safeBox = imported.safeBox.slice(0, SAFE_CONTAINER_CAPACITY);
     state.stash = imported.stash;
-    state.equipment = { ...DEFAULT_EQUIPMENT, ...imported.equipment };
     state.bodyHealth = { ...INITIAL_BODY_HEALTH, ...(imported.bodyHealth ?? {}) };
     state.hydration = imported.hydration;
     state.energy = imported.energy;
@@ -1283,8 +1320,15 @@ function renderLoadout() {
     const slotLabel = document.createElement("span");
     const slotValue = document.createElement("strong");
     slotLabel.textContent = label;
-    slotValue.textContent = equippedItem(slot)?.name ?? "空";
+    const item = equippedItem(slot);
+    const capacity = slot === "tacticalRig" || slot === "backpack" ? CONTAINER_CAPACITY[slot] : null;
+    slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
     row.append(slotLabel, slotValue);
+    if (capacity !== null && item) {
+      row.append(makeButton("卸下", () => unequipContainerGear(slot), {
+        disabled: state[slot].length > 0
+      }));
+    }
     equipmentList.append(row);
   });
   character.append(equipmentList);
