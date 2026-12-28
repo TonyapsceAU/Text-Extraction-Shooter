@@ -1131,15 +1131,6 @@ function useBandage(index) {
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
-function stashItem(index) {
-  const [item] = state.stash.splice(index, 1);
-  if (!item) return;
-  state.credits += item.value ?? 0;
-  log(`出售 ${item.name}，收入 $${item.value ?? 0}。`, "tag-ok");
-  persistHideout();
-  render();
-}
-
 function takeFromStash(index) {
   const destination = ["tacticalRig", "pocket", "backpack"].find((container) => state[container].length < CONTAINER_CAPACITY[container]);
   if (!destination) {
@@ -1216,14 +1207,6 @@ function storeAllBackpack() {
 function moveSafeBoxToStash() {
   if (!state.safeBox.length) return;
   state.stash.push(state.safeBox.shift());
-  persistHideout();
-  render();
-}
-
-function sellSafeBoxItem() {
-  const [item] = state.safeBox.splice(0, 1);
-  if (!item) return;
-  state.credits += item.value ?? 0;
   persistHideout();
   render();
 }
@@ -1371,8 +1354,7 @@ function renderLoadout() {
     { label: "存入倉庫", handler: () => storeBackpackItem(index) }
   ]));
   inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
-    { label: "轉入倉庫", handler: moveSafeBoxToStash },
-    { label: "出售", handler: sellSafeBoxItem }
+    { label: "轉入倉庫", handler: moveSafeBoxToStash }
   ]));
 }
 
@@ -1493,8 +1475,7 @@ function renderStorage() {
   if (!state.stash.length) list.textContent = "倉庫尚無戰利品";
   state.stash.forEach((item, index) => list.append(itemRow(item, [
     ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index) }] : []),
-    { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) },
-    { label: "出售", handler: () => stashItem(index) }
+    { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) }
   ])));
   group.append(list);
   container.append(group);
