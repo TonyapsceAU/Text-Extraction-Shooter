@@ -1,6 +1,6 @@
 # UI Spec
 - HIDEOUT : loadout / shops / missons / deploy
-    - loadout : character column（Operator、Carried Gear、Skills 由上而下）+ right-storage
+    - loadout : left-character（Operator、Skills）+ middle-inventory（Carried Gear）+ right-storage
         ✅ character（切換檢視：Loadout 或 Health + Stats）
             ✅ stats：總生命值（Total HP）、總重量（Total Weight）、水分（Hydration）、能量（Energy）
             ✅ loadout：耳機（Earpiece）、頭盔（Helmet）、面罩（Face Cover）、護目鏡（Eyewear）、防彈背心（Armor Vest）、主武器（Sling / Back）、手槍（Holster）、近戰（Melee）
@@ -158,7 +158,7 @@
 * 目標：把你定義的 `HIDEOUT` / `IN_RAID` / `RAID_RESULT` 佈局搭起來，並用最小欄位跑通完整一局。
 * 實作項目：
   * `HIDEOUT`（分頁：Loadout / Deploy）：
-    * `loadout` 版面：`character-column`（Operator、Carried Gear、Skills 由上而下）+ `right-storage`（Stash 清單、取出／存入、出售）
+    * `loadout` 三欄版面：`left-character`（Operator、Skills）+ `middle-inventory`（Carried Gear）+ `right-storage`（Stash 清單、取出／存入、出售）
     * `deploy` 雙分頁：`map`（顯示 `maps.json` 的 `spawnPoints` / `exits` 預覽）+ `preflight`（部署確認按鈕）
   * `IN_RAID`（固定三欄骨架）：
     * `left-map`（扇區進度與撤離點標示）+ `middle-action log`（日誌與動態按鈕）+ `right-character`（共用 Operator 面板及其下方獨立 Carried Gear 面板）
@@ -224,4 +224,5 @@ better storage ui/ stack or grid
 ✅ Tactical Rig and Backpack inventory groups show the names of the equipped rig and bag.
 ✅ Use the same Operator panel design in Hideout and IN_RAID.
 ✅ Keep in-raid inventory as a separate panel directly below the Operator panel.
-回補水分／能量・治療傷勢 not working
+need to hint the condition for "回補水分／能量・治療傷勢" ,tool time to show price
+inventory should be at the middle between character pannel and storage pannel when in hideout, only during inraid shoud be under character pannel
