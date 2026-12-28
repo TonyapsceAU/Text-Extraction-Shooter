@@ -29,10 +29,10 @@ const BODY_PARTS = [
 const TOTAL_BODY_HP = BODY_PARTS.reduce((sum, [, , hp]) => sum + hp, 0);
 const EQUIPMENT_SLOTS = [
   ["earpiece", "Earpiece"], ["helmet", "Helmet"], ["faceCover", "Face Cover"], ["eyewear", "Eyewear"],
-  ["armorVest", "Armor Vest"], ["primary", "Sling / Back"], ["pistol", "Holster"], ["melee", "Melee"]
+  ["armorVest", "Armor Vest"], ["primary", "Sling"], ["secondary", "Back"], ["pistol", "Holster"], ["melee", "Melee"]
 ];
 const DEFAULT_EQUIPMENT = {
-  primary: "starter-rifle", helmet: "field-helmet", armorVest: "armor-vest", earpiece: "earpiece-basic",
+  primary: "starter-rifle", secondary: null, helmet: "field-helmet", armorVest: "armor-vest", earpiece: "earpiece-basic",
   faceCover: null, eyewear: null, pistol: null, melee: null
 };
 const INITIAL_BODY_HEALTH = Object.fromEntries(BODY_PARTS.map(([id, , max]) => [id, max]));
@@ -1264,12 +1264,12 @@ function renderLoadout() {
     return;
   }
   character.append(metricGrid([["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`]]));
-  appendSectionLabel(character, "BASIC EQUIPMENT");
+  appendSectionLabel(character, "EQUIPMENT");
   const equipmentList = document.createElement("div");
-  equipmentList.className = "equipment-list";
+  equipmentList.className = "equipment-grid";
   EQUIPMENT_SLOTS.forEach(([slot, label]) => {
     const row = document.createElement("div");
-    row.className = "equipment-row";
+    row.className = `equipment-slot equipment-slot-${slot}`;
     const slotLabel = document.createElement("span");
     const slotValue = document.createElement("strong");
     slotLabel.textContent = label;
