@@ -1352,12 +1352,38 @@ function renderLoadout() {
   document.querySelector("#healthStats").hidden = state.characterTab !== "health";
   const weight = totalLoadoutWeight();
   character.replaceChildren();
+  renderSkills();
   if (state.characterTab === "health") {
-    renderHealthStats(character, weight);
+    renderHealthStats();
     return;
   }
-  character.append(metricGrid([["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`]]));
-  appendSectionLabel(character, "EQUIPMENT");
+  renderOperatorLoadout(character, weight);
+
+  const inventory = document.querySelector("#loadoutInventory");
+  inventory.replaceChildren();
+  const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
+  const backpackName = equippedItem("backpack")?.name ?? "未裝備";
+  inventory.append(inventoryGroup(`Tactical Rig · ${rigName}`, state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, (item, index) => [
+    { label: "存倉", handler: () => storeContainerItem("tacticalRig", index) }
+  ]));
+  inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
+    { label: "存倉", handler: () => storeContainerItem("pocket", index) }
+  ]));
+  inventory.append(inventoryGroup(`Backpack · ${backpackName}`, state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, (item, index) => [
+    { label: "存入倉庫", handler: () => storeBackpackItem(index) }
+  ]));
+  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
+    { label: "轉入倉庫", handler: moveSafeBoxToStash },
+    { label: "出售", handler: sellSafeBoxItem }
+  ]));
+}
+
+function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
+  container.replaceChildren(metricGrid([
+    ["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`],
+    ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`]
+  ]));
+  appendSectionLabel(container, "EQUIPMENT");
   const equipmentList = document.createElement("div");
   equipmentList.className = "equipment-grid";
   EQUIPMENT_SLOTS.forEach(([slot, label]) => {
@@ -1370,47 +1396,47 @@ function renderLoadout() {
     const capacity = slot === "tacticalRig" || slot === "backpack" ? CONTAINER_CAPACITY[slot] : null;
     slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
     row.append(slotLabel, slotValue);
-    if (capacity !== null && item) {
+    if (state.phase === GamePhase.HIDEOUT && capacity !== null && item) {
       row.append(makeButton("卸下", () => unequipContainerGear(slot), {
         disabled: state[slot].length > 0
       }));
     }
     equipmentList.append(row);
   });
-  character.append(equipmentList);
-
-  const inventory = document.querySelector("#loadoutInventory");
-  inventory.replaceChildren();
-  inventory.append(inventoryGroup("Tactical Rig", state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, (item, index) => [
-    { label: "存倉", handler: () => storeContainerItem("tacticalRig", index) }
-  ]));
-  inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
-    { label: "存倉", handler: () => storeContainerItem("pocket", index) }
-  ]));
-  inventory.append(inventoryGroup("Backpack", state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, (item, index) => [
-    { label: "存入倉庫", handler: () => storeBackpackItem(index) }
-  ]));
-  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
-    { label: "轉入倉庫", handler: moveSafeBoxToStash },
-    { label: "出售", handler: sellSafeBoxItem }
-  ]));
+  container.append(equipmentList);
 }
 
-function renderHealthStats(parent, weight) {
+function renderHealthStats() {
   const health = document.querySelector("#healthStats");
   document.querySelector("#loadoutCharacter").hidden = true;
   health.hidden = false;
-  health.replaceChildren(metricGrid([
-    ["TOTAL HP", `${totalBodyHealth()} / ${TOTAL_BODY_HP}`], ["TOTAL WEIGHT", `${weight.toFixed(1)} kg`],
-    ["HYDRATION", `${state.hydration}%`], ["ENERGY", `${state.energy}%`]
-  ]));
-  appendSectionLabel(health, "BODY HEALTH");
-  health.append(paperDollHealth());
+  renderOperatorStatus(health);
+}
+
+function renderOperatorStatus(container) {
+  container.replaceChildren();
+  const total = document.createElement("div");
+  total.className = "health-total-row";
+  const totalLabel = document.createElement("span");
+  totalLabel.textContent = "Total HP";
+  const totalValue = document.createElement("strong");
+  totalValue.textContent = `${totalBodyHealth()}/${TOTAL_BODY_HP}`;
+  total.append(totalLabel, totalValue);
+  container.append(total, paperDollHealth());
+  container.append(
+    statusMetric("Hydration", state.hydration, 100),
+    statusMetric("Energy", state.energy, 100),
+    statusMetric("Noise", state.noise, Math.max(100, state.noise))
+  );
   const conditions = document.createElement("div");
   conditions.className = "condition-list";
   conditions.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
-  health.append(conditions);
-  appendSectionLabel(health, "SKILLS");
+  container.append(conditions);
+}
+
+function renderSkills() {
+  const skillStats = document.querySelector("#skillStats");
+  skillStats.replaceChildren();
   const skillLabels = [["marksmanship", "射擊／後座力控制"], ["scavenging", "搜刮與匿蹤"], ["endurance", "負重與耐力"]];
   skillLabels.forEach(([id, label]) => {
     const skill = state.skills[id];
@@ -1419,7 +1445,7 @@ function renderHealthStats(parent, weight) {
     const title = document.createElement("span");
     title.textContent = `${label} · Lv.${skill.level}`;
     row.append(title, statusMetric("XP", skill.xp, 100));
-    health.append(row);
+    skillStats.append(row);
   });
 }
 
@@ -1583,14 +1609,15 @@ function renderRaidInventory() {
   const inventory = document.querySelector("#raidInventory");
   inventory.replaceChildren();
   const loadoutSelected = state.raidCharacterTab === "loadout";
-  document.querySelector("#raidInventoryHeading").textContent = loadoutSelected ? "裝備與攜帶物資" : "快捷物資";
   const inventoryHelp = document.querySelector("#raidInventoryHelp");
   inventoryHelp.hidden = !loadoutSelected;
   inventoryHelp.textContent = loadoutSelected ? "可裝備目前攜帶的物品；替換下來的裝備會放回容器。" : "";
+  const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
+  const backpackName = equippedItem("backpack")?.name ?? "未裝備";
   [
-    ["Tactical Rig", "raidRig", CONTAINER_CAPACITY.tacticalRig],
+    [`Tactical Rig · ${rigName}`, "raidRig", CONTAINER_CAPACITY.tacticalRig],
     ["Pocket", "raidPocket", CONTAINER_CAPACITY.pocket],
-    ["Backpack", "raidBag", CONTAINER_CAPACITY.backpack]
+    [`Backpack · ${backpackName}`, "raidBag", CONTAINER_CAPACITY.backpack]
   ].forEach(([title, key, capacity]) => {
     const list = state[key];
     const group = inventoryGroup(title, list, `${list.length}/${capacity}`, (item, index) => {
@@ -1629,47 +1656,11 @@ function renderRaidCharacter() {
   const character = document.querySelector("#raidCharacter");
   character.replaceChildren();
   if (state.raidCharacterTab === "status") {
-    const total = document.createElement("div");
-    total.className = "raid-health-total";
-    const totalLabel = document.createElement("span");
-    totalLabel.textContent = "Total HP";
-    const totalValue = document.createElement("strong");
-    totalValue.textContent = `${state.hp}/${state.maxHp}`;
-    total.append(totalLabel, totalValue);
-    character.append(
-      total,
-      paperDollHealth(),
-      statusMetric("Hydration", state.hydration, 100),
-      statusMetric("Energy", state.energy, 100),
-      statusMetric("Noise", state.noise, Math.max(100, state.noise))
-    );
-    const active = document.createElement("div");
-    active.className = "condition-list";
-    active.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
-    character.append(active);
+    renderOperatorStatus(character);
     return;
   }
 
-  character.append(metricGrid([
-    ["TOTAL HP", `${state.hp} / ${state.maxHp}`],
-    ["TOTAL WEIGHT", `${totalLoadoutWeight().toFixed(1)} kg`]
-  ]));
-  appendSectionLabel(character, "EQUIPMENT");
-  const equipmentList = document.createElement("div");
-  equipmentList.className = "equipment-list";
-  EQUIPMENT_SLOTS.forEach(([slot, label]) => {
-    const row = document.createElement("div");
-    row.className = "equipment-row";
-    const slotLabel = document.createElement("span");
-    slotLabel.textContent = label;
-    const slotValue = document.createElement("strong");
-    const item = equippedItem(slot);
-    const capacity = slot === "tacticalRig" || slot === "backpack" ? CONTAINER_CAPACITY[slot] : null;
-    slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
-    row.append(slotLabel, slotValue);
-    equipmentList.append(row);
-  });
-  character.append(equipmentList);
+  renderOperatorLoadout(character);
 }
 
 function paperDollHealth() {

@@ -45,6 +45,9 @@ h1, h2, h3, p { margin-top: 0; }
 .tab-button { padding: 8px 16px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
 .tab-button.active { background: #26332c; border-color: #46543a; color: var(--accent); }
 .three-column { display: grid; grid-template-columns: minmax(240px, .9fr) minmax(280px, 1fr) minmax(290px, 1.1fr); gap: 14px; align-items: start; }
+.character-column { min-width: 0; display: grid; gap: 14px; }
+#loadoutTab .hideout-grid { grid-template-columns: minmax(260px, .9fr) minmax(290px, 1.1fr); }
+.raid-character-column { min-width: 0; display: grid; align-content: start; gap: 14px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .column-panel { min-width: 0; padding: 17px; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
@@ -89,8 +92,6 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .three-column.raid-grid { grid-template-columns: minmax(210px, .72fr) minmax(380px, 1.45fr) minmax(250px, .85fr); }
 .raid-character-tabs { margin-bottom: 14px; }
 .raid-character-tabs .tab-button { flex: 1; }
-.raid-inventory h3 { margin-bottom: 8px; font-size: 12px; }
-.raid-inventory-help { margin-bottom: 10px; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .raid-heading { align-items: center; }
 .raid-status { display: flex; gap: 14px; color: var(--muted); font-size: 10px; }
 .raid-status strong { color: var(--text); }
@@ -133,6 +134,11 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .paper-doll-swatch.health-good { background: #18c957; }
 .paper-doll-swatch.health-warn { background: #e9b65c; }
 .paper-doll-swatch.health-critical { background: #e66c62; }
+.health-total-row { display: flex; justify-content: space-between; margin-bottom: 14px; padding: 10px; background: var(--panel-raised); border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 10px; }
+.health-total-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+#healthStats .paper-doll-health { margin-bottom: 14px; }
+#healthStats > .status-metric { margin-top: 9px; }
+#healthStats .condition-list { margin-top: 12px; }
 .raid-health-total { display: flex; justify-content: space-between; margin-bottom: 12px; padding: 9px 10px; background: var(--panel-raised); border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 10px; }
 .raid-health-total strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .condition-list { margin-top: 12px; padding: 9px 10px; background: #e9b65c0d; border: 1px solid #e9b65c2b; border-radius: 7px; color: var(--warn); font-size: 9px; line-height: 1.5; }
@@ -162,8 +168,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .equipment-row strong { text-align: right; font-size: 10px; }
 .route-node > button { grid-column: 2; justify-self: start; margin-top: 6px; }
 .route-node.current > span:nth-child(2) { min-width: 0; }
-.raid-inventory { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.raid-inventory h3 { margin-bottom: 9px; font-size: 11px; }
+.raid-inventory-help { margin: -4px 0 10px; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .result-shell { width: min(720px, 100%); margin: 30px auto; padding: 32px; text-align: center; }
 .result-emblem { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 18px; border: 1px solid #526141; border-radius: 50%; color: var(--ok); font-size: 25px; }
 .result-shell.kia .result-emblem { border-color: #75433f; color: var(--danger); }
@@ -180,7 +185,7 @@ footer span { padding: 0 5px; color: var(--accent); }
 .tag-ok { color: var(--ok); }
 @media (max-width: 1050px) {
   .three-column, .three-column.raid-grid { grid-template-columns: 1fr 1fr; }
-  #right-storage, #right-character { grid-column: 1 / -1; }
+  .raid-character-column { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   .app { width: calc(100% - 24px); padding-top: 16px; }
@@ -189,7 +194,8 @@ footer span { padding: 0 5px; color: var(--accent); }
   .bar { order: 3; width: 100%; justify-content: flex-start; gap: 8px 13px; }
   .phase-heading { align-items: flex-start; flex-direction: column; }
   .three-column, .three-column.raid-grid, .deploy-content, .result-columns { grid-template-columns: 1fr; }
-  #right-storage, #right-character { grid-column: auto; }
+  #loadoutTab .hideout-grid { grid-template-columns: 1fr; }
+  .raid-character-column { grid-column: auto; }
   .raid-status { flex-wrap: wrap; }
   .vendor-picker { align-self: stretch; justify-content: space-between; }
   .facility-grid { grid-template-columns: 1fr; }

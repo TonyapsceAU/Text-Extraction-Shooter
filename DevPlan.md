@@ -1,6 +1,6 @@
 # UI Spec
 - HIDEOUT : loadout / shops / missons / deploy
-    - loadout : left-character + middel-inventory + right-storage
+    - loadout : character column（Operator、Carried Gear、Skills 由上而下）+ right-storage
         ✅ character（切換檢視：Loadout 或 Health + Stats）
             ✅ stats：總生命值（Total HP）、總重量（Total Weight）、水分（Hydration）、能量（Energy）
             ✅ loadout：耳機（Earpiece）、頭盔（Helmet）、面罩（Face Cover）、護目鏡（Eyewear）、防彈背心（Armor Vest）、主武器（Sling / Back）、手槍（Holster）、近戰（Melee）
@@ -50,12 +50,12 @@
     - buttons：分頁切換（Loadout / Shops / Missions / Deploy）、一鍵回補／治療、部署進場
 
 - IN_RAID
-    - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character
+    - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character column
         - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
         ✅ action-log：戰鬥／搜刮／噪音／事件紀錄
-        - character：STATUS / loadout
+        - character：共用 Operator 面板（Loadout / Health + Stats）
             - OPERATOR STATUS : HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
-            - loadout 
+            - carried inventory：獨立面板，置於 Operator 下方
     - actions
         - combat：交火選項（快速射擊、瞄準點射、壓制、掩體切換、撤退）
         - looting：搜刮容器／屍體、檢視掉落、轉移至 Rig/Backpack/Safe Container
@@ -158,10 +158,10 @@
 * 目標：把你定義的 `HIDEOUT` / `IN_RAID` / `RAID_RESULT` 佈局搭起來，並用最小欄位跑通完整一局。
 * 實作項目：
   * `HIDEOUT`（分頁：Loadout / Deploy）：
-    * `loadout` 三欄骨架：`left-character`（先顯示 Total HP、Total Weight 與基礎裝備槽）+ `middle-inventory`（Backpack + Safe Container）+ `right-storage`（Stash 清單、取出／存入、出售）
+    * `loadout` 版面：`character-column`（Operator、Carried Gear、Skills 由上而下）+ `right-storage`（Stash 清單、取出／存入、出售）
     * `deploy` 雙分頁：`map`（顯示 `maps.json` 的 `spawnPoints` / `exits` 預覽）+ `preflight`（部署確認按鈕）
   * `IN_RAID`（固定三欄骨架）：
-    * `left-map`（扇區進度與撤離點標示）+ `middle-action log`（日誌與動態按鈕）+ `right-character`（HP、Noise、快捷用藥／入箱）
+    * `left-map`（扇區進度與撤離點標示）+ `middle-action log`（日誌與動態按鈕）+ `right-character`（共用 Operator 面板及其下方獨立 Carried Gear 面板）
     * 補齊繃帶回血（消耗 `items.json` 的 `bandage`）與背包容量上限
   * `RAID_RESULT`：顯示撤離／KIA 判定、收益／遺失清單、`Back to Hideout` 按鈕
 
@@ -221,5 +221,7 @@ enemies should have same health mechanic as player
 add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
 better storage ui/ stack or grid
-the invertory's Tactical Rig and Backpack should also show the rig and bag 's name character equiped
-combine both design of the character-pannel from in-raid and hideout and ues it in both  in-raid and hideout 
+✅ Tactical Rig and Backpack inventory groups show the names of the equipped rig and bag.
+✅ Use the same Operator panel design in Hideout and IN_RAID.
+✅ Keep in-raid inventory as a separate panel directly below the Operator panel.
+回補水分／能量・治療傷勢 not working

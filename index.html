@@ -39,20 +39,26 @@
         </div>
         <section id="loadoutTab" class="hideout-tab">
           <div class="three-column hideout-grid">
-            <article class="panel column-panel" id="left-character">
-              <div class="panel-heading"><div><span class="eyebrow">OPERATOR</span><h2>角色 / 裝備</h2></div><span class="panel-mark">01</span></div>
-              <div class="tabs character-tabs" role="tablist" aria-label="角色檢視">
-                <button class="tab-button active" data-character-tab="loadout" role="tab">Loadout</button>
-                <button class="tab-button" data-character-tab="health" role="tab">Health + Stats</button>
-              </div>
-              <div id="loadoutCharacter"></div>
-              <div id="healthStats" hidden></div>
-              <button id="restoreCharacter" class="small-button recovery-button">回補水分／能量・治療傷勢</button>
-            </article>
-            <article class="panel column-panel" id="middle-inventory">
-              <div class="panel-heading"><div><span class="eyebrow">CARRIED GEAR</span><h2>背包 / 安全箱</h2></div><span class="panel-mark">02</span></div>
-              <div id="loadoutInventory"></div>
-            </article>
+            <div class="character-column">
+              <article class="panel column-panel" id="left-character">
+                <div class="panel-heading"><div><span class="eyebrow">OPERATOR</span><h2>角色 / 裝備</h2></div><span class="panel-mark">01</span></div>
+                <div class="tabs character-tabs" role="tablist" aria-label="角色檢視">
+                  <button class="tab-button active" data-character-tab="loadout" role="tab">Loadout</button>
+                  <button class="tab-button" data-character-tab="health" role="tab">Health + Stats</button>
+                </div>
+                <div id="loadoutCharacter"></div>
+                <div id="healthStats" hidden></div>
+                <button id="restoreCharacter" class="small-button recovery-button">回補水分／能量・治療傷勢</button>
+              </article>
+              <article class="panel column-panel" id="middle-inventory">
+                <div class="panel-heading"><div><span class="eyebrow">CARRIED GEAR</span><h2>背包 / 安全箱</h2></div><span class="panel-mark">02</span></div>
+                <div id="loadoutInventory"></div>
+              </article>
+              <article class="panel column-panel" id="operatorSkills">
+                <div class="panel-heading"><div><span class="eyebrow">SKILLS</span><h2>技能 / 專精</h2></div></div>
+                <div id="skillStats"></div>
+              </article>
+            </div>
             <article class="panel column-panel" id="right-storage">
               <div class="panel-heading"><div><span class="eyebrow">HIDEOUT STORAGE</span><h2>倉庫</h2></div><span class="panel-mark">03</span></div>
               <div id="hideoutStorage"></div>
@@ -104,19 +110,21 @@
             <div class="actions" id="actions"></div>
             <p class="hotkey-help">快捷鍵：1 快射 · 2 瞄準 · 3 壓制 · 4 掩體 · R 撤退 · L 搜刮 · M 移動 · E 撤離</p>
           </section>
-          <aside class="panel column-panel" id="right-character">
-            <div class="panel-heading"><div><span class="eyebrow">OPERATOR STATUS</span><h2>角色狀態</h2></div><span class="panel-mark">03</span></div>
-            <div class="tabs character-tabs raid-character-tabs" role="tablist" aria-label="戰局角色檢視">
-              <button class="tab-button active" data-raid-character-tab="status" role="tab" aria-selected="true">STATUS</button>
-              <button class="tab-button" data-raid-character-tab="loadout" role="tab" aria-selected="false">Loadout</button>
-            </div>
-            <div id="raidCharacter"></div>
-            <div class="raid-inventory">
-              <h3 id="raidInventoryHeading">快捷物資</h3>
+          <div class="raid-character-column">
+            <aside class="panel column-panel" id="right-character">
+              <div class="panel-heading"><div><span class="eyebrow">OPERATOR</span><h2>角色 / 裝備</h2></div><span class="panel-mark">01</span></div>
+              <div class="tabs character-tabs raid-character-tabs" role="tablist" aria-label="戰局角色檢視">
+                <button class="tab-button" data-raid-character-tab="loadout" role="tab" aria-selected="false">Loadout</button>
+                <button class="tab-button active" data-raid-character-tab="status" role="tab" aria-selected="true">Health + Stats</button>
+              </div>
+              <div id="raidCharacter"></div>
+            </aside>
+            <article class="panel column-panel raid-inventory">
+              <div class="panel-heading"><div><span class="eyebrow">CARRIED GEAR</span><h2>背包 / 安全箱</h2></div><span class="panel-mark">02</span></div>
               <p id="raidInventoryHelp" class="raid-inventory-help" hidden></p>
               <div id="raidInventory"></div>
-            </div>
-          </aside>
+            </article>
+          </div>
         </div>
       </section>
 
