@@ -224,3 +224,6 @@ click item to show details e.g. price, type, dicriptions
 in-raid should also use drag and drop to eqip and uneqip
 should hang in item to level up hideout eqipment
 add back the action log's colors and UIB
+items should take up different amoutn of space/slot
+split css 
+after return to hideout , should keep inventory

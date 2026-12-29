@@ -41,7 +41,15 @@ npm run build
 
 ## 專案結構
 
-- `src/main.js`：遊戲循環與畫面
+- `src/main.js`：遊戲狀態、規則與模組協調入口
+- `src/ui.js`：共用 DOM 元件、狀態列、物品列與拖放工具
+- `src/appControls.js`：DOM 事件綁定與鍵盤快捷鍵
+- `src/missionView.js`：委託與劇情任務畫面
+- `src/facilityView.js`：藏身處設施畫面
+- `src/characterView.js`：角色健康狀態與紙娃娃畫面
+- `src/raidMapView.js`：戰局地圖、撤離與事件控制畫面
+- `src/raidInventoryView.js`：戰局攜帶物品畫面
+- `src/resultView.js`：撤離／陣亡結算畫面
 - `src/stateMachine.js`：遊戲階段轉換
 - `src/saveManager.js`：存檔、遷移、匯入／匯出
 - `src/styles.css`：介面樣式

@@ -11,6 +11,14 @@ import storyQuests from "../data/storyQuests.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
 import { createSeededRandom, normalizeSeed } from "./random.js";
+import { appendSectionLabel, configureUi, inventoryGroup, itemRow, makeButton, metricGrid, setDragSource, setDropTarget, statusMetric, textLine } from "./ui.js";
+import { renderResultView } from "./resultView.js";
+import { renderRaidMapView } from "./raidMapView.js";
+import { renderOperatorStatus as renderCharacterStatus } from "./characterView.js";
+import { renderMissionView } from "./missionView.js";
+import { renderFacilityView } from "./facilityView.js";
+import { renderRaidInventoryView } from "./raidInventoryView.js";
+import { bindAppControls } from "./appControls.js";
 
 const saveManager = new SaveManager();
 const persisted = saveManager.load();
@@ -422,113 +430,17 @@ function renderVendorShop() {
 }
 
 function renderMissions() {
-  const board = document.querySelector("#missionBoard");
-  board.replaceChildren();
-  const tabs = document.createElement("div");
-  tabs.className = "tabs sub-tabs";
-  [["tasks", "Tasks"], ["story", "Story Quests"]].forEach(([id, label]) => {
-    const tab = makeButton(label, () => { state.selectedStoryTab = id; renderMissions(); }, { className: `tab-button${state.selectedStoryTab === id ? " active" : ""}` });
-    tab.setAttribute("role", "tab");
-    tabs.append(tab);
-  });
-  board.append(tabs);
-  if (state.selectedStoryTab === "story") {
-    storyQuests.forEach((quest) => {
-      const npc = npcs.find((entry) => entry.id === quest.npcId);
-      const progress = state.storyQuests[quest.id];
-      const locked = Boolean(quest.requiresQuest && !state.storyQuests[quest.requiresQuest]?.completed);
-      const stage = quest.stages[progress?.stageIndex ?? 0];
-      const count = stage ? state.stash.filter((item) => item.id === stage.objective.itemId).length : 0;
-      const card = document.createElement("article");
-      card.className = `task-card npc-card story-quest-card story-${quest.branch === "main" ? "main" : "side"}`;
-
-      const identity = document.createElement("div");
-      identity.className = "story-npc-identity";
-      identity.innerHTML = "<strong></strong><span></span>";
-      identity.querySelector("strong").textContent = npc?.name ?? "NPC";
-      identity.querySelector("span").textContent = `${npc?.role ?? "人物"} · ${quest.branch === "main" ? "主線" : "支線"}`;
-      card.append(identity);
-
-      const profile = document.createElement("div");
-      profile.className = "story-npc-profile";
-      profile.innerHTML = "<b></b><span></span>";
-      profile.querySelector("b").textContent = npc?.faction ?? "中立";
-      profile.querySelector("span").textContent = npc?.profile ?? "";
-      card.append(profile);
-
-      const reputation = document.createElement("div");
-      reputation.className = "story-reputation";
-      const reputationValue = document.createElement("strong");
-      reputationValue.textContent = `好感度 ${state.npcReputation[quest.npcId] ?? 0}`;
-      reputation.append(reputationValue, document.createTextNode(` · ${npc?.greeting ?? ""}`));
-      card.append(reputation);
-
-      const title = document.createElement("div");
-      title.className = "story-quest-title";
-      const status = progress?.completed ? "已完成" : progress?.accepted ? (stage?.title ?? "完成") : locked ? "尚未解鎖" : "可承接";
-      title.innerHTML = "<strong></strong><em></em>";
-      title.querySelector("strong").textContent = quest.title;
-      title.querySelector("em").textContent = status;
-      card.append(title);
-
-      if (progress?.accepted && !progress.completed && stage) {
-        const objectiveName = items.find((item) => item.id === stage.objective.itemId)?.name ?? stage.objective.itemId;
-        const dialogue = document.createElement("blockquote");
-        dialogue.className = "story-dialogue";
-        dialogue.textContent = `「${stage.dialogue}」`;
-        card.append(dialogue);
-
-        const objective = document.createElement("div");
-        objective.className = "story-objective";
-        objective.innerHTML = "<span>目標</span><u></u><strong></strong>";
-        objective.querySelector("u").textContent = `${objectiveName} ×${stage.objective.count}`;
-        objective.querySelector("strong").textContent = `Stash ${Math.min(count, stage.objective.count)}/${stage.objective.count}`;
-        card.append(objective);
-
-        card.append(makeButton(count >= stage.objective.count ? "交付並繼續" : "等待戰利品", () => completeStoryStage(quest.id), { disabled: count < stage.objective.count, className: "primary-button story-action" }));
-      } else if (progress?.completed) {
-        const completed = document.createElement("div");
-        completed.className = "story-completed";
-        completed.textContent = "任務鏈已完成。";
-        card.append(completed);
-      } else {
-        card.append(makeButton(locked ? "完成前置主線以解鎖" : "與 NPC 對話／承接", () => beginStoryQuest(quest.id), { disabled: locked, className: "primary-button story-action" }));
-      }
-      board.append(card);
-    });
-    return;
-  }
-  tasks.forEach((task) => {
-    const delivered = state.missions[task.id]?.delivered;
-    const currentCount = state.stash.filter((item) => item.id === task.itemId).length;
-    const vendor = vendors.find((entry) => entry.id === task.vendorId);
-    const card = document.createElement("article");
-    card.className = "task-card";
-    const description = document.createElement("p");
-    description.textContent = task.description;
-    const progress = document.createElement("div");
-    progress.className = "task-progress";
-    progress.textContent = `${items.find((item) => item.id === task.itemId)?.name}：${Math.min(currentCount, task.count)} / ${task.count} · 獎勵 $${task.rewardCredits} + 聲望 ${task.reputation}`;
-    card.append(textLine(`${vendor?.name ?? "商人"} · ${task.title}`), description, progress, makeButton(delivered ? "已交付" : "交付委託", () => deliverTask(task.id), { disabled: delivered || currentCount < task.count, className: "primary-button" }));
-    board.append(card);
+  renderMissionView({
+    board: document.querySelector("#missionBoard"), state, storyQuests, npcs, tasks, vendors, items,
+    makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask
   });
 }
 
 function renderFacilities() {
-  const board = document.querySelector("#facilityBoard");
-  board.replaceChildren();
-  const grid = document.createElement("div");
-  grid.className = "facility-grid";
-  FACILITY_DEFS.forEach((facility) => {
-    const level = state.facilities[facility.id] ?? 0;
-    const card = document.createElement("article");
-    card.className = "task-card facility-card";
-    card.append(textLine(`${facility.name} · Lv.${level}/3`), textLine(facility.description));
-    const cost = facility.costs[level];
-    card.append(makeButton(cost === undefined ? "已達最高級" : `升級 $${cost}`, () => upgradeFacility(facility.id), { disabled: cost === undefined || state.credits < cost, className: "primary-button" }));
-    grid.append(card);
+  renderFacilityView({
+    board: document.querySelector("#facilityBoard"), state, facilityDefinitions: FACILITY_DEFS,
+    makeButton, textLine, upgradeFacility
   });
-  board.append(grid);
 }
 
 function totalBodyHealth() {
@@ -1410,81 +1322,8 @@ async function importSave(file) {
   } catch (error) {
     log(`存檔匯入失敗：${error.message}`, "tag-danger");
   }
-  document.querySelector
+  document.querySelector(".menu-wrap").open = false;
   render();
-}
-
-function makeButton(label, handler, { disabled = false, className = "small-button" } = {}) {
-  const button = document.createElement("button");
-  button.className = className;
-  button.textContent = label;
-  button.disabled = disabled;
-  button.onclick = handler;
-  return button;
-}
-
-function setDragSource(element, source) {
-  element.draggable = true;
-  element.classList.add("drag-source");
-  element.addEventListener("dragstart", (event) => {
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", JSON.stringify(source));
-  });
-  element.addEventListener("dragend", () => {
-    document.querySelectorAll(".drop-target-active").forEach((target) => target.classList.remove("drop-target-active"));
-  });
-}
-
-function setDropTarget(element, destination) {
-  element.classList.add("drop-target");
-  element.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    element.classList.add("drop-target-active");
-  });
-  element.addEventListener("dragleave", (event) => {
-    if (!element.contains(event.relatedTarget)) element.classList.remove("drop-target-active");
-  });
-  element.addEventListener("drop", (event) => {
-    event.preventDefault();
-    element.classList.remove("drop-target-active");
-    let source;
-    try {
-      source = JSON.parse(event.dataTransfer.getData("text/plain"));
-    } catch (error) {
-      log(`無法移動物品：${error.message}`, "tag-warn");
-      return;
-    }
-    moveDraggedItem(source, destination);
-  });
-}
-
-function itemRow(item, actions = [], dragSource = null) {
-  const row = document.createElement("div");
-  row.className = "item-row";
-  if (dragSource) setDragSource(row, dragSource);
-  row.title = [
-    item.category,
-    item.weight !== undefined ? `${item.weight} kg` : null,
-    item.armor ? `Armor ${item.armor}` : null,
-    item.heal ? `Heal ${item.heal}` : null,
-    item.hydrationRestore ? `Hydration +${item.hydrationRestore}` : null,
-    item.energyRestore ? `Energy +${item.energyRestore}` : null
-  ].filter(Boolean).join(" · ");
-  const name = document.createElement("span");
-  name.className = "item-name";
-  name.textContent = item.name;
-  const meta = document.createElement("span");
-  meta.className = "item-meta";
-  meta.textContent = `$${item.value ?? 0}`;
-  row.append(name, meta);
-  if (actions.length) {
-    const buttons = document.createElement("span");
-    buttons.className = "item-actions";
-    actions.forEach(({ label, handler, disabled }) => buttons.append(makeButton(label, handler, { disabled })));
-    row.append(buttons);
-  }
-  return row;
 }
 
 function renderLoadout() {
@@ -1561,24 +1400,7 @@ function renderHealthStats() {
 }
 
 function renderOperatorStatus(container) {
-  container.replaceChildren();
-  const total = document.createElement("div");
-  total.className = "health-total-row";
-  const totalLabel = document.createElement("span");
-  totalLabel.textContent = "Total HP";
-  const totalValue = document.createElement("strong");
-  totalValue.textContent = `${totalBodyHealth()}/${TOTAL_BODY_HP}`;
-  total.append(totalLabel, totalValue);
-  container.append(total, paperDollHealth());
-  container.append(
-    statusMetric("Hydration", state.hydration, 100),
-    statusMetric("Energy", state.energy, 100),
-    statusMetric("Noise", state.noise, Math.max(100, state.noise))
-  );
-  const conditions = document.createElement("div");
-  conditions.className = "condition-list";
-  conditions.textContent = state.conditions.length ? state.conditions.join(" · ") : "No active conditions";
-  container.append(conditions);
+  renderCharacterStatus(container, { state, bodyParts: BODY_PARTS, totalBodyHealth, totalBodyHp: TOTAL_BODY_HP, statusMetric });
 }
 
 function renderSkills() {
@@ -1734,84 +1556,22 @@ function renderHideout() {
 }
 
 function renderRaidMap() {
-  const container = document.querySelector("#raidMap");
-  container.replaceChildren();
-  const list = document.createElement("div");
-  map.buildings.forEach((building, index) => {
-    const node = document.createElement("div");
-    node.className = `route-node${index < state.buildingIndex ? " done" : ""}${index === state.buildingIndex ? " current" : ""}`;
-    const lootPoints = state.raidLootPoints.filter((point) => point.buildingId === building.id);
-    const lootStatus = lootPoints.length ? ` · ${lootPoints.filter((point) => point.searched).length}/${lootPoints.length} 已搜` : "";
-    node.innerHTML = `<span class="node-marker"></span><span><strong></strong>${building.type === "indoor" ? "室內" : "戶外"} · 掩體 ${Math.round((building.cover ?? 0) * 100)}%${lootStatus}</span>`;
-    node.querySelector("strong").textContent = `${index + 1}. ${building.name}`;
-    if (state.phase === GamePhase.IN_RAID && currentBuilding().connections?.includes(building.id) && !state.enemy) {
-      node.append(makeButton(building.locked && !hasRaidKey(building.keyRequired) ? "需鑰匙" : "移動", () => moveToBuilding(building.id), {
-        disabled: building.locked && !hasRaidKey(building.keyRequired)
-      }));
-    }
-    list.append(node);
+  renderRaidMapView({
+    container: document.querySelector("#raidMap"), state, map, items, currentBuilding,
+    hasRaidKey, moveToBuilding, activateGenerator, selectExit, canUseExit,
+    resolveDynamicEvent, makeButton, textLine, phase: GamePhase
   });
-  const exit = document.createElement("div");
-  exit.className = "exit-marker";
-  exit.textContent = `撤離點：${state.currentExit?.name ?? map.exits.map((entry) => entry.name).join(" / ")} · ${state.phase === GamePhase.EXTRACTING ? `倒數 ${state.extractTurnsLeft} 回合` : "滿足條件後可撤離"}`;
-  container.append(list, exit);
-  if (state.phase === GamePhase.IN_RAID) {
-    if (currentBuilding().id === "depot") {
-      container.append(makeButton(state.generatorActive ? "備用發電機已啟動" : "啟動備用發電機 $100", activateGenerator, { disabled: state.generatorActive || Boolean(state.enemy) || state.credits < 100 }));
-    }
-    map.exits.filter((entry) => entry.buildingId === currentBuilding().id).forEach((entry) => {
-      const requirement = entry.requirements?.type === "key" ? `需要 ${items.find((item) => item.id === entry.requirements.itemId)?.name ?? "鑰匙"}`
-        : entry.requirements?.type === "credits" ? `支付 $${entry.requirements.amount}`
-          : entry.requirements?.type === "generator" ? (state.generatorActive ? "發電機已啟動" : "需要啟動發電機") : "無額外條件";
-      container.append(makeButton(`撤離：${entry.name} · ${requirement}`, () => selectExit(entry.id), { disabled: Boolean(state.enemy) || !canUseExit(entry), className: "primary-button" }));
-    });
-    state.eventStates.filter((event) => event.buildingId === currentBuilding().id && event.triggered && !event.resolved).forEach((event) => {
-      const card = document.createElement("div");
-      card.className = "dynamic-event-card";
-      card.append(textLine(`${event.title}：${event.description}`));
-      if (event.type === "power") card.append(makeButton("支付 $100 修復發電機", () => resolveDynamicEvent(event.id, "repair"), { disabled: state.credits < 100 }));
-      if (event.type === "trap") {
-        card.append(makeButton("拆除陷阱", () => resolveDynamicEvent(event.id, "disarm")));
-        card.append(makeButton("冒險強行通過", () => resolveDynamicEvent(event.id, "force")));
-      }
-      card.querySelectorAll("button").forEach((button) => { button.disabled = Boolean(state.enemy); });
-      container.append(card);
-    });
-  }
 }
 
 function renderRaidInventory() {
-  const inventory = document.querySelector("#raidInventory");
-  inventory.replaceChildren();
-  const loadoutSelected = state.raidCharacterTab === "loadout";
-  const inventoryHelp = document.querySelector("#raidInventoryHelp");
-  inventoryHelp.hidden = !loadoutSelected;
-  inventoryHelp.textContent = loadoutSelected ? "可裝備目前攜帶的物品；替換下來的裝備會放回容器。" : "";
-  const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
-  const backpackName = equippedItem("backpack")?.name ?? "未裝備";
-  [
-    [`Tactical Rig · ${rigName}`, "raidRig", CONTAINER_CAPACITY.tacticalRig],
-    ["Pocket", "raidPocket", CONTAINER_CAPACITY.pocket],
-    [`Backpack · ${backpackName}`, "raidBag", CONTAINER_CAPACITY.backpack]
-  ].forEach(([title, key, capacity]) => {
-    const list = state[key];
-    const group = inventoryGroup(title, list, `${list.length}/${capacity}`, (item, index) => {
-      const actions = [];
-      if (loadoutSelected && item.equipmentSlot) {
-        actions.push({ label: "裝備", handler: () => equipFromRaidInventory(key, index) });
-      }
-      if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useBandage({ container: key, index }), disabled: item.heal && totalBodyHealth() >= TOTAL_BODY_HP && !state.conditions.includes("Bleeding") });
-      actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= SAFE_CONTAINER_CAPACITY });
-      return actions;
-    }, loadoutSelected ? (item, index) => ({ kind: "raidContainer", container: key, index }) : null);
-    inventory.append(group);
+  renderRaidInventoryView({
+    inventory: document.querySelector("#raidInventory"),
+    inventoryHelp: document.querySelector("#raidInventoryHelp"),
+    state, capacity: CONTAINER_CAPACITY, safeContainerCapacity: SAFE_CONTAINER_CAPACITY,
+    equippedItem, totalBodyHealth, totalBodyHp: TOTAL_BODY_HP, inventoryGroup,
+    equipFromRaidInventory, useItem: useBandage, moveToSafeBox, lootDeadEnemy,
+    raidInventoryCount, totalRaidCapacity
   });
-  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`));
-  if (state.deadEnemyInventory.length) {
-    inventory.append(inventoryGroup("Enemy Remains", state.deadEnemyInventory, `${state.deadEnemyInventory.length} items`, (item, index) => [
-      { label: "搜刮", handler: () => lootDeadEnemy(index), disabled: raidInventoryCount() >= totalRaidCapacity() }
-    ]));
-  }
 }
 
 function renderRaid() {
@@ -1836,56 +1596,6 @@ function renderRaidCharacter() {
   }
 
   renderOperatorLoadout(character);
-}
-
-function paperDollHealth() {
-  const namespace = "http://www.w3.org/2000/svg";
-  const shapes = {
-    head: ["rect", { x: 69, y: 8, width: 42, height: 42, rx: 14 }],
-    thorax: ["rect", { x: 51, y: 57, width: 78, height: 55, rx: 5 }],
-    stomach: ["rect", { x: 51, y: 119, width: 78, height: 48, rx: 5 }],
-    leftArm: ["rect", { x: 12, y: 59, width: 31, height: 106, rx: 6 }],
-    rightArm: ["rect", { x: 137, y: 59, width: 31, height: 106, rx: 6 }],
-    leftLeg: ["rect", { x: 54, y: 174, width: 34, height: 112, rx: 5 }],
-    rightLeg: ["rect", { x: 92, y: 174, width: 34, height: 112, rx: 5 }]
-  };
-  const container = document.createElement("div");
-  container.className = "paper-doll-health";
-  const figure = document.createElementNS(namespace, "svg");
-  figure.setAttribute("class", "paper-doll-figure");
-  figure.setAttribute("viewBox", "0 0 180 294");
-  figure.setAttribute("role", "img");
-  figure.setAttribute("aria-label", "Paper doll body health");
-  const list = document.createElement("div");
-  list.className = "paper-doll-health-list";
-  list.setAttribute("role", "list");
-
-  BODY_PARTS.forEach(([id, label, max]) => {
-    const current = state.bodyHealth[id];
-    const ratio = max > 0 ? current / max : 0;
-    const healthClass = ratio > 0.66 ? "health-good" : ratio > 0.33 ? "health-warn" : "health-critical";
-    const [shapeName, attributes] = shapes[id];
-    const shape = document.createElementNS(namespace, shapeName);
-    shape.classList.add("paper-doll-segment", healthClass);
-    shape.setAttribute("aria-label", `${label}: ${current}/${max}`);
-    Object.entries(attributes).forEach(([name, value]) => shape.setAttribute(name, String(value)));
-    figure.append(shape);
-
-    const row = document.createElement("div");
-    row.className = "paper-doll-part";
-    row.setAttribute("role", "listitem");
-    const swatch = document.createElement("span");
-    swatch.className = `paper-doll-swatch ${healthClass}`;
-    const partLabel = document.createElement("span");
-    partLabel.textContent = label;
-    const value = document.createElement("strong");
-    value.textContent = `${current}/${max}`;
-    row.append(swatch, partLabel, value);
-    list.append(row);
-  });
-
-  container.append(figure, list);
-  return container;
 }
 
 function renderRaidActions() {
@@ -1941,49 +1651,7 @@ function syncRaidCharacterTabs() {
 }
 
 function renderResult() {
-  const result = state.raidResult;
-  if (!result) return;
-  const shell = document.querySelector(".result-shell");
-  shell.classList.toggle("kia", !result.extracted);
-  document.querySelector("#resultEmblem").textContent = result.extracted ? "✓" : "×";
-  document.querySelector("#resultTitle").textContent = result.extracted ? "EXTRACTION SUCCESS" : "KILLED IN ACTION";
-  document.querySelector("#resultSummary").textContent = result.extracted
-    ? `成功自 ${map.name} 撤離，帶回物資估值 $${result.gained}。`
-    : `你在 ${currentBuilding().name} 陣亡。安全箱內物資已保留。`;
-  const gains = document.querySelector("#resultGains");
-  gains.replaceChildren();
-  if (result.extracted && result.carried.length) {
-    result.carried.forEach((item) => {
-      const row = document.createElement("div");
-      row.className = "result-item";
-      row.innerHTML = "<span></span><strong></strong>";
-      row.querySelector("span").textContent = item.name;
-      row.querySelector("strong").textContent = `$${item.value ?? 0}`;
-      gains.append(row);
-    });
-  } else {
-    const empty = document.createElement("div");
-    empty.className = "result-empty";
-    empty.textContent = result.extracted ? "未帶回戰利品" : `安全箱保留：${result.protected.map((item) => item.name).join("、") || "無"}`;
-    gains.append(empty);
-  }
-  const losses = document.querySelector("#resultLosses");
-  losses.replaceChildren();
-  if (result.lost.length) {
-    result.lost.forEach((item) => {
-      const row = document.createElement("div");
-      row.className = "result-item result-loss";
-      row.innerHTML = "<span></span><strong></strong>";
-      row.querySelector("span").textContent = item.name;
-      row.querySelector("strong").textContent = `$${item.value ?? 0}`;
-      losses.append(row);
-    });
-  } else {
-    const empty = document.createElement("div");
-    empty.className = "result-empty";
-    empty.textContent = result.extracted ? "無物品遺失" : "背包為空，沒有額外損失";
-    losses.append(empty);
-  }
+  renderResultView({ result: state.raidResult, mapName: map.name, locationName: currentBuilding().name });
 }
 
 function render() {
@@ -1998,119 +1666,21 @@ function render() {
   if (state.phase === GamePhase.RAID_RESULT) renderResult();
 }
 
-function metricGrid(metrics) {
-  const grid = document.createElement("div");
-  grid.className = "metric-grid";
-  metrics.forEach(([label, value]) => {
-    const card = document.createElement("div");
-    card.className = "metric-card";
-    card.innerHTML = "<small></small><strong></strong>";
-    card.querySelector("small").textContent = label;
-    card.querySelector("strong").textContent = value;
-    grid.append(card);
-  });
-  return grid;
-}
-
-function statusMetric(label, current, max) {
-  const wrapper = document.createElement("div");
-  const metricType = label.toLowerCase().includes("hp") || label === "Head" || label === "Thorax" || label.includes("Arm") || label.includes("Leg") || label === "Stomach"
-    ? "health"
-    : label.toLowerCase().includes("hydration") ? "hydration"
-      : label.toLowerCase().includes("energy") || label === "XP" ? "energy"
-        : label.toLowerCase().includes("noise") ? "noise" : "default";
-  wrapper.className = `status-metric status-${metricType}`;
-  const copy = document.createElement("div");
-  copy.className = "status-copy";
-  copy.innerHTML = "<span></span><strong></strong>";
-  copy.querySelector("span").textContent = label;
-  copy.querySelector("strong").textContent = label === "Total HP" ? `${current}/${max}` : current;
-  const bar = document.createElement("div");
-  bar.className = "status-bar";
-  const fill = document.createElement("span");
-  fill.style.width = `${Math.max(0, Math.min(100, max ? current / max * 100 : current))}%`;
-  bar.append(fill);
-  wrapper.append(copy, bar);
-  return wrapper;
-}
-
-function inventoryGroup(title, entries, count, actionsForItem = null, dragSourceForItem = null, dropDestination = null) {
-  const group = document.createElement("section");
-  group.className = "inventory-group";
-  if (dropDestination) setDropTarget(group, dropDestination);
-  const heading = document.createElement("div");
-  heading.className = "inventory-group-heading";
-  heading.innerHTML = "<span></span><small></small>";
-  heading.querySelector("span").textContent = title;
-  heading.querySelector("small").textContent = count;
-  const list = document.createElement("div");
-  list.className = "item-list";
-  if (!entries.length) list.textContent = "空";
-  entries.forEach((item, index) => list.append(itemRow(
-    item,
-    actionsForItem?.(item, index) ?? [],
-    dragSourceForItem?.(item, index) ?? null
-  )));
-  group.append(heading, list);
-  return group;
-}
-
-function appendSectionLabel(parent, text) {
-  const label = document.createElement("div");
-  label.className = "section-label";
-  label.textContent = text;
-  parent.append(label);
-}
-
-function textLine(text) {
-  const line = document.createElement("div");
-  line.textContent = text;
-  return line;
-}
-
-document.querySelectorAll("[data-hideout-tab]").forEach((button) => {
-  button.addEventListener("click", () => setHideoutTab(button.dataset.hideoutTab));
+configureUi({
+  onDrop: moveDraggedItem,
+  onError: (error) => log(`無法移動物品：${error.message}`, "tag-warn")
 });
-document.querySelectorAll("[data-deploy-tab]").forEach((button) => {
-  button.addEventListener("click", () => setDeployTab(button.dataset.deployTab));
-});
-document.querySelectorAll("[data-character-tab]").forEach((button) => {
-  button.addEventListener("click", () => setCharacterTab(button.dataset.characterTab));
-});
-document.querySelectorAll("[data-raid-character-tab]").forEach((button) => {
-  button.addEventListener("click", () => setRaidCharacterTab(button.dataset.raidCharacterTab));
-});
-document.querySelector("#restoreCharacter").addEventListener("click", restoreAtHideout);
-document.querySelector("#toggleAudio").addEventListener("click", () => {
+function toggleAudio() {
   state.audioEnabled = !state.audioEnabled;
   persistHideout();
   if (state.audioEnabled) playSound("click");
   render();
-});
-document.querySelector("#backToHideout").addEventListener("click", returnToHideout);
-document.querySelector("#exportSave").addEventListener("click", downloadSave);
-document.querySelector("#importSave").addEventListener("click", () => document.querySelector("#importFile").click());
-document.querySelector("#importFile").addEventListener("change", (event) => importSave(event.target.files[0]));
-
-window.addEventListener("keydown", (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-  const key = event.key.toLowerCase();
-  if (state.phase === GamePhase.HIDEOUT) {
-    const tabs = { "1": "loadout", "2": "shops", "3": "missions", "4": "facilities", "5": "deploy" };
-    if (tabs[key]) setHideoutTab(tabs[key]);
-    return;
-  }
-  if (![GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) return;
-  const currentPoint = state.raidLootPoints.find((point) => point.buildingId === currentBuilding().id && !point.searched);
-  if (key === "1" && state.enemy) fireShot(false);
-  else if (key === "2" && state.enemy) fireShot(true);
-  else if (key === "3" && state.enemy) suppressEnemy();
-  else if (key === "4" && state.enemy && !state.inCover) takeCover();
-  else if (key === "r" && state.enemy) tacticalRetreat();
-  else if (key === "l" && !state.enemy && currentPoint) lootRoom(currentPoint.id);
-  else if (key === "l" && !state.enemy && state.deadEnemyInventory.length) lootDeadEnemy(0);
-  else if (key === "m" && state.phase === GamePhase.IN_RAID && !state.enemy) advanceBuilding();
-  else if (key === "e" && state.phase === GamePhase.EXTRACTING) holdExtract();
+}
+bindAppControls({
+  state, GamePhase, setHideoutTab, setDeployTab, setCharacterTab, setRaidCharacterTab,
+  restoreAtHideout, toggleAudio, returnToHideout, downloadSave, importSave,
+  fireShot, suppressEnemy, takeCover, tacticalRetreat, lootRoom, lootDeadEnemy,
+  advanceBuilding, holdExtract, currentBuilding
 });
 setHideoutTab("loadout");
 setCharacterTab("loadout");
