@@ -221,8 +221,9 @@ enemies should have same health mechanic as player
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
 better storage ui, may be use grids
 click item to show details e.g. price, type, dicriptions
-in-raid should also use drag and drop to eqip and uneqip
+in-raid should also use drag and drop to eqip and unequipment or move items
 should hang in item to level up hideout eqipment
 add back the action log's colors and UIB
 items should take up different amoutn of space/slot
 split css 
+if cant put in the hight light turn fron green to red
