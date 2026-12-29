@@ -1952,12 +1952,38 @@ function renderResult() {
     : `你在 ${currentBuilding().name} 陣亡。安全箱內物資已保留。`;
   const gains = document.querySelector("#resultGains");
   gains.replaceChildren();
-  if (result.extracted && result.carried.length) result.carried.forEach((item) => gains.append(textLine(`${item.name} · $${item.value ?? 0}`)));
-  else gains.append(textLine(result.extracted ? "未帶回戰利品" : `安全箱保留：${result.protected.map((item) => item.name).join("、") || "無"}`));
+  if (result.extracted && result.carried.length) {
+    result.carried.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "result-item";
+      row.innerHTML = "<span></span><strong></strong>";
+      row.querySelector("span").textContent = item.name;
+      row.querySelector("strong").textContent = `$${item.value ?? 0}`;
+      gains.append(row);
+    });
+  } else {
+    const empty = document.createElement("div");
+    empty.className = "result-empty";
+    empty.textContent = result.extracted ? "未帶回戰利品" : `安全箱保留：${result.protected.map((item) => item.name).join("、") || "無"}`;
+    gains.append(empty);
+  }
   const losses = document.querySelector("#resultLosses");
   losses.replaceChildren();
-  if (result.lost.length) result.lost.forEach((item) => losses.append(textLine(`${item.name} · $${item.value ?? 0}`)));
-  else losses.append(textLine(result.extracted ? "無物品遺失" : "背包為空，沒有額外損失"));
+  if (result.lost.length) {
+    result.lost.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "result-item result-loss";
+      row.innerHTML = "<span></span><strong></strong>";
+      row.querySelector("span").textContent = item.name;
+      row.querySelector("strong").textContent = `$${item.value ?? 0}`;
+      losses.append(row);
+    });
+  } else {
+    const empty = document.createElement("div");
+    empty.className = "result-empty";
+    empty.textContent = result.extracted ? "無物品遺失" : "背包為空，沒有額外損失";
+    losses.append(empty);
+  }
 }
 
 function render() {
