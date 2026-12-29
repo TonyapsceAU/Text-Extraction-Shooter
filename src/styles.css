@@ -169,26 +169,44 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .hotkey-help { margin: 10px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
 .dynamic-event-card { display: grid; gap: 7px; margin-top: 9px; padding: 10px; background: #e9b65c0d; border: 1px solid #e9b65c45; border-radius: 8px; color: var(--warn); font-size: 10px; }
 .npc-card { grid-template-columns: 1fr; }
-.hideout-grid.shop-grid .item-row { flex-wrap: wrap; }
-.hideout-grid.shop-grid .item-actions { flex-wrap: wrap; justify-content: flex-end; }
-.equipment-row strong { text-align: right; font-size: 10px; }
-.route-node > button { grid-column: 2; justify-self: start; margin-top: 6px; }
-.route-node.current > span:nth-child(2) { min-width: 0; }
-.raid-inventory-help { margin: -4px 0 10px; color: var(--muted); font-size: 9px; line-height: 1.45; }
-.result-shell { width: min(720px, 100%); margin: 30px auto; padding: 32px; text-align: center; }
-.result-emblem { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 18px; border: 1px solid #526141; border-radius: 50%; color: var(--ok); font-size: 25px; }
-.result-shell.kia .result-emblem { border-color: #75433f; color: var(--danger); }
-.result-shell h1 { margin: 8px 0; font-size: 28px; }
-.result-shell > p { margin-bottom: 24px; color: var(--muted); font-size: 12px; }
-.result-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 22px; text-align: left; }
-.result-columns section { padding: 14px; background: #0d1314; border: 1px solid #202b2c; border-radius: 9px; }
-.result-columns h2 { margin-bottom: 10px; color: var(--muted); font-size: 11px; }
-.result-columns div { color: var(--text); font-size: 11px; line-height: 1.8; }
-footer { color: #64716e; font-size: 10px; letter-spacing: .04em; }
-footer span { padding: 0 5px; color: var(--accent); }
-.tag-warn { color: var(--warn); }
-.tag-danger { color: var(--danger); }
-.tag-ok { color: var(--ok); }
+.npc-card.story-quest-card { position: relative; gap: 12px; overflow: hidden; border-left-width: 3px; }
+.npc-card.story-main { border-left-color: #e9b65c; }
+.npc-card.story-side { border-left-color: #72b8ad; }
+.story-npc-identity { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.story-npc-identity strong { color: #e9b65c; font-family: Georgia, "Times New Roman", serif; font-size: 15px; letter-spacing: .02em; }
+.story-side .story-npc-identity strong { color: #72b8ad; }
+.story-npc-identity span { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; text-transform: uppercase; }
+.story-npc-profile { display: flex; gap: 8px; color: #9fb0ab; font-size: 10px; }
+.story-npc-profile b { flex: 0 0 auto; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; text-transform: uppercase; }
+.story-reputation { color: var(--muted); font-size: 10px; }
+.story-reputation strong { color: #d7d98a; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.story-quest-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.story-quest-title strong { color: var(--text); font-family: Georgia, "Times New Roman", serif; font-size: 13px; }
+.story-quest-title em { color: #d9b86a; font-size: 9px; }
+.story-dialogue { margin: 0; padding: 11px 12px; color: #dfe7dc; background: linear-gradient(90deg, #e9b65c12, transparent); border-left: 2px solid #e9b65c88; font-family: Georgia, "Times New Roman", serif; font-size: 12px; font-style: italic; line-height: 1.75; }
+.story-side .story-dialogue { background: linear-gradient(90deg, #72b8ad12, transparent); border-left-color: #72b8ad88; }
+.story-objective { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
+.story-objective > span { color: #82918d; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.story-objective u { color: var(--text); font-weight: 700; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.story-objective strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.story-completed { color: var(--ok); font-weight: 700; }
+.story-action { justify-self: start; }
+.equipment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.equipment-slot { min-width: 0; min-height: 58px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px; padding: 9px; background: #0d1314; border: 1px solid #202b2c; border-radius: 7px; font-size: 9px; }
+.equipment-slot span { color: var(--muted); line-height: 1.2; }
+.equipment-slot strong { min-width: 0; color: var(--text); font-size: 9px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.equipment-slot-earpiece { grid-column: 1; grid-row: 1; }
+.equipment-slot-helmet { grid-column: 2; grid-row: 1; }
+.equipment-slot-faceCover { grid-column: 3; grid-row: 1; }
+.equipment-slot-eyewear { grid-column: 3; grid-row: 2; }
+.equipment-slot-armorVest { grid-column: 2; grid-row: 2; }
+.equipment-slot-primary { grid-column: 1 / span 2; grid-row: 3; }
+.equipment-slot-pistol { grid-column: 3; grid-row: 3; }
+.equipment-slot-secondary { grid-column: 1 / span 2; grid-row: 4; }
+.equipment-slot-melee { grid-column: 3; grid-row: 4; }
+.equipment-slot-tacticalRig { grid-column: 1; grid-row: 5; }
+.equipment-slot-backpack { grid-column: 2 / span 2; grid-row: 5; }
+.equipment-slot-equipped { border-color: #3d4a3b; }
 @media (max-width: 1050px) {
   .three-column, .three-column.raid-grid { grid-template-columns: 1fr 1fr; }
   #right-storage, .raid-character-column { grid-column: 1 / -1; }
@@ -208,19 +226,3 @@ footer span { padding: 0 5px; color: var(--accent); }
   .log { min-height: 240px; height: 38vh; }
   .result-shell { margin: 0; padding: 24px 16px; }
 }
-.equipment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.equipment-slot { min-width: 0; min-height: 58px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px; padding: 9px; background: #0d1314; border: 1px solid #202b2c; border-radius: 7px; font-size: 9px; }
-.equipment-slot span { color: var(--muted); line-height: 1.2; }
-.equipment-slot strong { min-width: 0; color: var(--text); font-size: 9px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
-.equipment-slot-earpiece { grid-column: 1; grid-row: 1; }
-.equipment-slot-helmet { grid-column: 2; grid-row: 1; }
-.equipment-slot-faceCover { grid-column: 3; grid-row: 1; }
-.equipment-slot-eyewear { grid-column: 3; grid-row: 2; }
-.equipment-slot-armorVest { grid-column: 2; grid-row: 2; }
-.equipment-slot-primary { grid-column: 1 / span 2; grid-row: 3; }
-.equipment-slot-pistol { grid-column: 3; grid-row: 3; }
-.equipment-slot-secondary { grid-column: 1 / span 2; grid-row: 4; }
-.equipment-slot-melee { grid-column: 3; grid-row: 4; }
-.equipment-slot-tacticalRig { grid-column: 1; grid-row: 5; }
-.equipment-slot-backpack { grid-column: 2 / span 2; grid-row: 5; }
-.equipment-slot-equipped { border-color: #3d4a3b; }

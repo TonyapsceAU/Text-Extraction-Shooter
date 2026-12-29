@@ -218,7 +218,6 @@ should allow user to plan route or secet next spot to go, the limitaion should b
 some missing translation
 sort inventory
 enemies should have same health mechanic as player
-add some colors and different fonts in story quest for esay of reading
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
 better storage ui, may be use grids
 click item to show details e.g. price, type, dicriptions
