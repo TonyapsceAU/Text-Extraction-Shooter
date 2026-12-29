@@ -99,7 +99,9 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .raid-heading { align-items: center; }
 .raid-status { display: flex; gap: 14px; color: var(--muted); font-size: 10px; }
 .raid-status strong { color: var(--text); }
-.route-node { display: grid; grid-template-columns: 19px 1fr; align-items: start; gap: 8px; padding: 9px 0; color: var(--muted); font-size: 10px; }
+.route-node { display: grid; grid-template-columns: 19px minmax(0, 1fr) auto; align-items: center; }
+.route-node > button { grid-column: 3; justify-self: end; width: max-content; white-space: nowrap; margin-top: 0; }
+.route-node > span:nth-child(2) { min-width: 0; }
 .route-node:not(:last-child) .node-marker::after { content: ""; position: absolute; top: 16px; left: 6px; height: 25px; border-left: 1px solid #374441; }
 .node-marker { position: relative; width: 13px; height: 13px; margin-top: 1px; border: 1px solid #52605b; border-radius: 50%; }
 .route-node.done .node-marker, .route-node.current .node-marker { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 10px #b7d36b40; }
@@ -226,3 +228,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   .log { min-height: 240px; height: 38vh; }
   .result-shell { margin: 0; padding: 24px 16px; }
 }
+#raidMap { display: grid; gap: 10px; }
+#raidMap .exit-marker { margin-top: 2px; }
+#raidMap > button { width: 100%; }
+#raidMap .dynamic-event-card { margin-top: 0; }

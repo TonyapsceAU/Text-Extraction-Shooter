@@ -1410,7 +1410,7 @@ async function importSave(file) {
   } catch (error) {
     log(`存檔匯入失敗：${error.message}`, "tag-danger");
   }
-  document.querySelector(".menu-wrap").open = false;
+  document.querySelector
   render();
 }
 
