@@ -226,4 +226,3 @@ should hang in item to level up hideout eqipment
 add back the action log's colors and UIB
 items should take up different amoutn of space/slot
 split css 
-after return to hideout , should keep inventory

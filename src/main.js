@@ -460,6 +460,19 @@ function allRaidItems() {
   return [...state.raidRig, ...state.raidPocket, ...state.raidBag];
 }
 
+function returnExtractedInventory() {
+  [
+    [state.raidRig, state.tacticalRig, CONTAINER_CAPACITY.tacticalRig],
+    [state.raidPocket, state.pocket, CONTAINER_CAPACITY.pocket],
+    [state.raidBag, state.backpack, CONTAINER_CAPACITY.backpack]
+  ].forEach(([raidContainer, hideoutContainer, capacity]) => {
+    const itemsToReturn = raidContainer.splice(0);
+    const availableSlots = Math.max(0, capacity - hideoutContainer.length);
+    hideoutContainer.push(...itemsToReturn.slice(0, availableSlots));
+    state.stash.push(...itemsToReturn.slice(availableSlots));
+  });
+}
+
 function getRaidContainer(container) {
   if (["tacticalRig", "raidRig"].includes(container)) return state.raidRig;
   if (["pocket", "raidPocket"].includes(container)) return state.raidPocket;
@@ -704,7 +717,7 @@ function finishRaid(extracted) {
     const extractionBonus = state.currentExit?.rewardBonus ?? 0;
     const gained = carried.reduce((sum, item) => sum + (item.value ?? 0), 0) + extractionBonus;
     state.credits += extractionBonus;
-    state.stash.push(...carried);
+    returnExtractedInventory();
     state.raidResult = {
       extracted: true,
       gained,
