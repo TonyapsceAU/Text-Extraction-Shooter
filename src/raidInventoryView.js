@@ -2,7 +2,9 @@ export function renderRaidInventoryView({ inventory, inventoryHelp, state, capac
   inventory.replaceChildren();
   const loadoutSelected = state.raidCharacterTab === "loadout";
   inventoryHelp.hidden = !loadoutSelected;
-  inventoryHelp.textContent = loadoutSelected ? "可裝備目前攜帶的物品；替換下來的裝備會放回容器。" : "";
+  inventoryHelp.textContent = loadoutSelected
+    ? "拖曳物品至裝備欄可裝備，拖曳裝備回容器可卸下；拖曳物品至其他容器可移動。"
+    : "拖曳物品至其他容器即可移動；切換至 Loadout 可拖曳裝備。";
   const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
   const backpackName = equippedItem("backpack")?.name ?? "未裝備";
   [
@@ -17,10 +19,14 @@ export function renderRaidInventoryView({ inventory, inventoryHelp, state, capac
       if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useItem({ container: key, index }), disabled: item.heal && totalBodyHealth() >= totalBodyHp && !state.conditions.includes("Bleeding") });
       actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= safeContainerCapacity });
       return actions;
-    }, loadoutSelected ? (item, index) => ({ kind: "raidContainer", container: key, index }) : null);
+    }, (item, index) => ({ kind: "raidContainer", container: key, index }), { kind: "raidContainer", container: key });
     inventory.append(group);
   });
-  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${safeContainerCapacity} slot`));
+  inventory.append(inventoryGroup(
+    "Safe Container", state.safeBox, `${state.safeBox.length}/${safeContainerCapacity} slot`, null,
+    (item, index) => ({ kind: "raidContainer", container: "safeBox", index }),
+    { kind: "raidContainer", container: "safeBox" }
+  ));
   if (state.deadEnemyInventory.length) {
     inventory.append(inventoryGroup("Enemy Remains", state.deadEnemyInventory, `${state.deadEnemyInventory.length} items`, (item, index) => [
       { label: "搜刮", handler: () => lootDeadEnemy(index), disabled: raidInventoryCount() >= totalRaidCapacity() }

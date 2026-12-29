@@ -517,7 +517,7 @@ function placeRaidItem(item) {
 }
 
 function equipFromRaidInventory(container, index) {
-  if (!["raidRig", "raidPocket", "raidBag"].includes(container)) return;
+  if (!["raidRig", "raidPocket", "raidBag", "safeBox"].includes(container)) return;
   const source = getRaidContainer(container);
   const candidate = source[index];
   if (!candidate?.equipmentSlot) return;
@@ -537,7 +537,7 @@ function equipFromRaidInventory(container, index) {
     log("先清空背包內多出的物品，才能更換裝備。", "tag-warn");
     return;
   }
-  const projectedCount = raidInventoryCount() - 1 + (currentItem ? 1 : 0);
+  const projectedCount = raidInventoryCount() - (source === state.safeBox ? 0 : 1) + (currentItem ? 1 : 0);
   const projectedCapacity = newCapacity === null
     ? totalRaidCapacity()
     : totalRaidCapacity() - CONTAINER_CAPACITY[slot] + newCapacity;
@@ -1172,10 +1172,10 @@ function moveDraggedItem(source, destination) {
 
   if (destination.kind === "equipment") {
     if (source.kind === "raidContainer") {
-      if (!["raidRig", "raidPocket", "raidBag"].includes(source.container)) return;
+      if (!["raidRig", "raidPocket", "raidBag", "safeBox"].includes(source.container)) return;
       const container = getRaidContainer(source.container);
       const item = container?.[source.index];
-      if (state.phase === GamePhase.IN_RAID && state.raidCharacterTab === "loadout" && item) {
+      if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase) && state.raidCharacterTab === "loadout" && item) {
         if (item.equipmentSlot === destination.slot) equipFromRaidInventory(source.container, source.index);
         else log("此物品與目標裝備槽不相符。", "tag-warn");
       }
@@ -1190,6 +1190,67 @@ function moveDraggedItem(source, destination) {
       if (item.equipmentSlot === destination.slot) equipInventoryItem(sourceContainer, source.index);
       else log("此物品與目標裝備槽不相符。", "tag-warn");
     }
+    return;
+  }
+
+  if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) {
+    const raidContainers = ["raidRig", "raidPocket", "raidBag", "safeBox"];
+    const raidSource = source.kind === "raidContainer" && raidContainers.includes(source.container);
+    const equipmentSource = source.kind === "equipment" && EQUIPMENT_SLOTS.some(([slot]) => slot === source.slot);
+    if (!raidSource && !equipmentSource) return;
+
+    if (destination.kind === "raidContainer" && raidContainers.includes(destination.container)) {
+      const target = getRaidContainer(destination.container);
+      if (source.kind === "equipment") {
+        if (destination.container === "safeBox") {
+          log("裝備不能直接放入安全箱。", "tag-warn");
+          return;
+        }
+        if ((source.slot === "tacticalRig" && state.raidRig.length)
+          || (source.slot === "backpack" && state.raidBag.length)) {
+          log("先清空裝備內的物品，才能卸下戰術胸掛或背包。", "tag-warn");
+          return;
+        }
+        const item = equippedItem(source.slot);
+        if (!item) return;
+        if (target.length >= CONTAINER_CAPACITY[destination.container === "raidRig" ? "tacticalRig" : destination.container === "raidPocket" ? "pocket" : "backpack"]) {
+          log("此容器已滿，無法卸下裝備至此。", "tag-warn");
+          return;
+        }
+        if ((source.slot === "tacticalRig" && destination.container === "raidRig")
+          || (source.slot === "backpack" && destination.container === "raidBag")) {
+          log("無法將容器裝備放入自身容器。", "tag-warn");
+          return;
+        }
+        state.equipment[source.slot] = null;
+        target.push(structuredClone(item));
+        updateContainerCapacities();
+        persistHideout();
+        render();
+        return;
+      }
+
+      if (!Number.isInteger(source.index)) return;
+      if (source.container === destination.container) return;
+      const origin = getRaidContainer(source.container);
+      const item = origin[source.index];
+      if (!item) return;
+      const capacityKey = destination.container === "raidRig" ? "tacticalRig"
+        : destination.container === "raidPocket" ? "pocket"
+          : destination.container === "raidBag" ? "backpack" : "safeBox";
+      const maxCapacity = capacityKey === "safeBox" ? SAFE_CONTAINER_CAPACITY : CONTAINER_CAPACITY[capacityKey];
+      if (target.length >= maxCapacity) {
+        log("此容器已滿，無法放入物品。", "tag-warn");
+        return;
+      }
+      if (destination.container === "safeBox" && state.safeBox.length >= SAFE_CONTAINER_CAPACITY) return;
+      origin.splice(source.index, 1);
+      target.push(item);
+      persistHideout();
+      render();
+      return;
+    }
+
     return;
   }
 
@@ -1390,12 +1451,14 @@ function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
     slotValue.textContent = capacity === null ? item?.name ?? "空" : `${item?.name ?? "空"} · ${capacity} 格`;
     row.append(slotLabel, slotValue);
     const canManageEquipment = state.phase === GamePhase.HIDEOUT
-      || (state.phase === GamePhase.IN_RAID && state.raidCharacterTab === "loadout");
+      || ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase) && state.raidCharacterTab === "loadout");
     if (canManageEquipment) {
       setDropTarget(row, { kind: "equipment", slot });
     }
-    if (state.phase === GamePhase.HIDEOUT && item) {
+    if (canManageEquipment && item) {
       setDragSource(row, { kind: "equipment", slot });
+    }
+    if (state.phase === GamePhase.HIDEOUT && item) {
       row.append(makeButton("卸下", () => unequipEquipment(slot), {
         disabled: (slot === "tacticalRig" || slot === "backpack") && state[slot].length > 0
       }));
