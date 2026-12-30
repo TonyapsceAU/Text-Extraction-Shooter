@@ -1476,7 +1476,7 @@ function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
     }
     if (state.phase === GamePhase.HIDEOUT && item) {
       row.append(makeButton("卸下", () => unequipEquipment(slot), {
-        disabled: (slot === "tacticalRig" || slot === "backpack") && state[slot].length > 0
+        disabled: true
       }));
     }
     equipmentList.append(row);
@@ -1556,8 +1556,8 @@ function renderStorage() {
   if (!state.stash.length) list.textContent = "倉庫尚無戰利品";
   setDropTarget(group, { kind: "stash" });
   state.stash.forEach((item, index) => list.append(itemRow(item, [
-    ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index) }] : []),
-    ...(item.category === "weapon" ? [{ label: "裝備至 Back", handler: () => equipFromStash(index, "secondary") }] : []),
+    ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index), disabled: true }] : []),
+    ...(item.category === "weapon" ? [{ label: "裝備至 Back", handler: () => equipFromStash(index, "secondary"), disabled: true }] : []),
     { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) }
   ], { kind: "stash", index })));
   group.append(list);

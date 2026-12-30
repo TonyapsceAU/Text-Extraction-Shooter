@@ -234,3 +234,10 @@ layoit need a mobile version or auto rotate.
 action log should show exp gain
 KIA shoudl drop all equipment besided melee and safe container content.
 add raid history
+equip and unequiping
+    方式一：Alt+左键一键装备
+    方式二：右键菜单
+    方式三：拖拽
+
+disable the equip and unequip buttons(dont deletet the code), use draw and drop from moving item .
+allow weaon should be able to move between 2 weapon slot(sling and back)
