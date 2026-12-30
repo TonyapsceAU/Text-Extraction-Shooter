@@ -211,33 +211,86 @@
 
 
 # bug
-missing gun modifications
-missing item detail
-should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
-    need to design map
-some missing translation
-sort inventory
-enemies should have same health mechanic as player
-more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
-better storage ui, may be use grids
-click item movingbale flowting popup that show details e.g. price, type, dicriptions, and content(e.g. attachment or armor plate or items)
-should hang in item to level up hideout eqipment
-add back the action log's colors and UIB
-items should take up different amoutn of space/slot
-split css 
-if cant put in the hight light turn fron green to red
-inventory not refesh(didnt show its content) after back to hideout from raid summery, need to change tab(switch heath<->loadout) to update render, store all from backpack have the same issue.
-allow manually change item locations in storage
-倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
-if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
-layoit need a mobile version or auto rotate.
-action log should show exp gain
-KIA shoudl drop all equipment besided melee and safe container content.
-add raid history
-equip and unequiping
-    方式一：Alt+左键一键装备
-    方式二：右键菜单
-    方式三：拖拽
+- missing gun modifications
+- missing item detail
+- should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
+    - need to design map
+- some missing translation
+- sort inventory
+- enemies should have same health mechanic as player
+- more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
+- better storage ui, may be use grids
+- click item movingbale flowting popup that show details e.g. price, type, dicriptions, and content(e.g. attachment or armor plate or items)
+- should hang in item to level up hideout eqipment
+- add back the action log's colors and UIB
+- items should take up different amoutn of space/slot
+- split css 
+- if cant put in the hight light turn fron green to red
+- inventory not refesh(didnt show its content) after back to hideout from raid summery, need to change tab(switch heath<->loadout) to update render, store all from backpack have the same issue.
+- allow manually change item locations in storage
+- 倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
+- if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
+- layoit need a mobile version or auto rotate.
+- action log should show exp gain
+- KIA shoudl drop all equipment besided melee and safe container content.
+- add raid history
+- allow weaon should be able to move between 2 weapon slot(sling and back)
+    - equip and unequiping
+        - 方式一：Alt+左键一键装备
+        - 方式二：右键菜单
+        - 方式三：拖拽
+- currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
+    e.g. 
+        character.html , use it in both hidout-loadout and inraid
+        inventory.html , use it in both hidout-loadout and inraid
+        storage, use in both hidout-loadout and hidout-shop
+- allow user to get bigger safe container, by buying/mission/crafting
+- more
+    - health
+        ‌- 头部（35血）/ 胸部（80血）‌：归零立即死亡，无法用手术包修复。
+        ‌- 胃部（70血）‌：归零后能量和水分流失极快，伴随咳嗽呻吟暴露位置，需手术包修复。
+        ‌- 手臂（左右各60血）‌：归零后使用物品、搜索、装弹和瞄准速度大幅变慢，枪械抖动明显。
+        ‌- 腿部（左右各65血）‌：归零后无法奔跑，走路瘸腿，跳跃翻越扣血；止痛药可暂时恢复跑动，但仍持续扣血。‌‌
+        ‌- 战后恢复‌：死亡后回主菜单，健康自动恢复到30%，随时间被动回复；特殊死亡（如自杀、雷区、断线等）所有部位只回1%。
+        - ‌被动回复速率‌：脱战状态下基础回复约456.6生命值/小时，能量和水分各1点/分钟；升级藏身处医疗站、休息区、营养单元等可加快。‌‌
+    - status
+        ‌- 能量与水分‌：任一耗尽都会持续扣血，体力回复极慢并伴随震颤，需靠食物和饮水补充。
+        ‌- 流血状态‌：分轻度和重度，不止血会一直掉血直至淘汰；绷带、止血带或对应急救包可处理。
+        ‌- 骨折与疼痛‌：骨折后无法奔跑，疼痛让视野模糊；夹板治骨折，止痛药压疼痛（止痛药有副作用，如掉水分或能量）。
+        ‌- 重伤（部位变黑）‌：该部位无法直接回血，必须用CMS或Surv12手术包修复，术后该部位血量上限降低（CMS剩25%–45%，Surv12剩60%–72%）。‌‌
+    - skill : 每个技能上限51级（精英级） 
+        - 🏃 体能类（每局都生效，价值最高）
+            ‌- 耐力‌：降低跑跳耐力消耗，提升屏息时长与呼吸恢复。
+            ‌-‌ 力量‌：提升跳跃高度、冲刺速度、近战伤害、投掷距离与负重。
+            ‌‌- 活力‌：降低出血概率与肢体被毁致死率，加快战斗中回血。
+            ‌‌- 健康‌：加速伤口恢复，降低骨折概率与能量水分消耗。
+            ‌- ‌抗压‌：减少疼痛休克概率，减轻手抖颤栗。
+            ‌- ‌代谢‌：减缓能量水分流失，延长药物效果，精英级脱水疲惫不掉血。
+            ‌- ‌免疫‌：降低中毒概率与药物副作用，加快治愈速度。
+        ‌- 🎯 战斗类
+            ‌- ‌各武器熟练度‌：手枪、冲锋枪、突击步枪、霰弹枪、精确射手步枪、狙击步枪、轻机枪、重机枪、下挂榴弹发射器、近战、投掷物，分系成长。
+            ‌- ‌后坐力控制‌：降低弹道水平散布，精英级约减后坐。
+            ‌- ‌弹匣训练‌：加快装填卸载与检视弹匣，精英级移入背包即自动检视。
+            ‌- ‌武器切换 / 瞄准训练 / 故障排除‌：加快切枪、瞄准与排障速度。
+            ‌- ‌隐蔽行动‌：降低脚步与装备噪音，精英级所有地面统一-60%。
+        ‌- 🧰 行动类与实用类
+            ‌- ‌搜索‌：提升搜身与容器速度，精英级同时搜两个容器。
+            ‌- ‌手术 / 急救 / 医疗‌：分级治疗技能，加快治疗与手术速度。
+            ‌- ‌轻型护甲 / 重型护甲‌：精英级轻甲覆盖部位免疫流血。
+            ‌- ‌武器改造（基础 / 先进 / 全部）‌：提升改装与维修质量，降低故障率。
+            ‌- ‌工艺‌：缩短制作时间，精英级同区域可同时做两件。
+            ‌- ‌藏身处管理 / 开锁 / 夜间行动 / 静谧行动 / 清除行动‌：分别对应燃料效率、撬锁、夜视、潜行、破门。
+        ‌- 🧠 意志类（精神类）
+            ‌- ‌感知‌：扩大听力范围与战利品探测半径。
+            ‌‌- 智力‌：加快检视物品、提升武器维修质量（当前版本仍为残缺技能）。
+            ‌- ‌专注（注意力）‌：加快搜索速度，精英级双倍搜索经验。
+            ‌‌- 魅力‌：降低商人价格、提升声望获取（当前版本效果未实装，多作任务门槛）。
+            ‌‌- 记忆‌：减缓技能遗忘与退化，精英级不再遗忘。
+    - med
+        ‌- 优先止血‌：中弹后先看有没有流血，不然搜东西时容易流血流死。
+        ‌- 手术要挑部位‌：胃部黑了优先手术，不然能量水分掉太快；手臂黑了可先吃止痛药顶着。
+        ‌- 止痛药是保命符‌：腿黑了、骨折了，吃止痛药能让你跑起来撤离，但注意扣水分和能量的副作用。‌‌
 
-disable the equip and unequip buttons(dont deletet the code), use draw and drop from moving item .
-allow weaon should be able to move between 2 weapon slot(sling and back)
+
+    - hideout
+- inserince
