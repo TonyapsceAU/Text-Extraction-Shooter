@@ -220,10 +220,17 @@ sort inventory
 enemies should have same health mechanic as player
 more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
 better storage ui, may be use grids
-click item to show details e.g. price, type, dicriptions
-in-raid should also use drag and drop to eqip and unequipment or move items
+click item movingbale flowting popup that show details e.g. price, type, dicriptions, and content(e.g. attachment or armor plate or items)
 should hang in item to level up hideout eqipment
 add back the action log's colors and UIB
 items should take up different amoutn of space/slot
 split css 
 if cant put in the hight light turn fron green to red
+inventory not refesh(didnt show its content) after back to hideout from raid summery, need to change tab(switch heath<->loadout) to update render, store all from backpack have the same issue.
+allow manually change item locations in storage
+倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
+if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
+layoit need a mobile version or auto rotate.
+action log should show exp gain
+KIA shoudl drop all equipment besided melee and safe container content.
+add raid history

@@ -516,12 +516,24 @@ function placeRaidItem(item) {
   return true;
 }
 
-function equipFromRaidInventory(container, index) {
+function canEquipItemInSlot(item, slot) {
+  if (!item || !slot) return false;
+  if (item.equipmentSlot === slot) return true;
+  return item.category === "weapon"
+    && ["primary", "secondary"].includes(item.equipmentSlot)
+    && ["primary", "secondary"].includes(slot);
+}
+
+function equipFromRaidInventory(container, index, targetSlot = null) {
   if (!["raidRig", "raidPocket", "raidBag", "safeBox"].includes(container)) return;
   const source = getRaidContainer(container);
   const candidate = source[index];
   if (!candidate?.equipmentSlot) return;
-  const slot = candidate.equipmentSlot;
+  const slot = targetSlot ?? candidate.equipmentSlot;
+  if (!canEquipItemInSlot(candidate, slot)) {
+    log("此物品與目標裝備槽不相符。", "tag-warn");
+    return;
+  }
   const currentItem = equippedItem(slot);
   const removesFromRig = source === state.raidRig ? 1 : 0;
   const removesFromBag = source === state.raidBag ? 1 : 0;
@@ -1124,10 +1136,14 @@ function storeContainerItem(container, index) {
   render();
 }
 
-function equipInventoryItem(container, index) {
+function equipInventoryItem(container, index, targetSlot = null) {
   const candidate = state[container]?.[index];
   if (!candidate?.equipmentSlot) return;
-  const slot = candidate.equipmentSlot;
+  const slot = targetSlot ?? candidate.equipmentSlot;
+  if (!canEquipItemInSlot(candidate, slot)) {
+    log("此物品與目標裝備槽不相符。", "tag-warn");
+    return;
+  }
   if (slot === "tacticalRig" || slot === "backpack") {
     const capacity = (candidate.slots ?? 0) + (slot === "backpack" ? (state.facilities.storage ?? 0) * 2 : 0);
     const removedFromContainer = container === slot ? 1 : 0;
@@ -1148,8 +1164,8 @@ function equipInventoryItem(container, index) {
   render();
 }
 
-function equipFromStash(index) {
-  equipInventoryItem("stash", index);
+function equipFromStash(index, targetSlot = null) {
+  equipInventoryItem("stash", index, targetSlot);
 }
 
 function unequipEquipment(slot) {
@@ -1176,7 +1192,7 @@ function moveDraggedItem(source, destination) {
       const container = getRaidContainer(source.container);
       const item = container?.[source.index];
       if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase) && state.raidCharacterTab === "loadout" && item) {
-        if (item.equipmentSlot === destination.slot) equipFromRaidInventory(source.container, source.index);
+        if (canEquipItemInSlot(item, destination.slot)) equipFromRaidInventory(source.container, source.index, destination.slot);
         else log("此物品與目標裝備槽不相符。", "tag-warn");
       }
       return;
@@ -1187,7 +1203,7 @@ function moveDraggedItem(source, destination) {
     const sourceContainer = source.kind === "stash" ? "stash" : source.container;
     const item = state[sourceContainer]?.[source.index];
     if (item) {
-      if (item.equipmentSlot === destination.slot) equipInventoryItem(sourceContainer, source.index);
+      if (canEquipItemInSlot(item, destination.slot)) equipInventoryItem(sourceContainer, source.index, destination.slot);
       else log("此物品與目標裝備槽不相符。", "tag-warn");
     }
     return;
@@ -1541,6 +1557,7 @@ function renderStorage() {
   setDropTarget(group, { kind: "stash" });
   state.stash.forEach((item, index) => list.append(itemRow(item, [
     ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index) }] : []),
+    ...(item.category === "weapon" ? [{ label: "裝備至 Back", handler: () => equipFromStash(index, "secondary") }] : []),
     { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) }
   ], { kind: "stash", index })));
   group.append(list);

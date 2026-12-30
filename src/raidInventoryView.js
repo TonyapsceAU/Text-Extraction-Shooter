@@ -16,6 +16,7 @@ export function renderRaidInventoryView({ inventory, inventoryHelp, state, capac
     const group = inventoryGroup(title, list, `${list.length}/${slotCapacity}`, (item, index) => {
       const actions = [];
       if (loadoutSelected && item.equipmentSlot) actions.push({ label: "裝備", handler: () => equipFromRaidInventory(key, index) });
+      if (loadoutSelected && item.category === "weapon") actions.push({ label: "裝備至 Back", handler: () => equipFromRaidInventory(key, index, "secondary") });
       if (item.heal || item.hydrationRestore || item.energyRestore) actions.push({ label: "使用", handler: () => useItem({ container: key, index }), disabled: item.heal && totalBodyHealth() >= totalBodyHp && !state.conditions.includes("Bleeding") });
       actions.push({ label: "入安全箱", handler: () => moveToSafeBox({ container: key, index }), disabled: state.safeBox.length >= safeContainerCapacity });
       return actions;
