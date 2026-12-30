@@ -51,7 +51,7 @@ function gearCapacity(slot, equipment = initialEquipment, facilities = initialFa
 }
 const CONTAINER_CAPACITY = {
   tacticalRig: gearCapacity("tacticalRig"),
-  pocket: 2,
+  pocket: 4,
   backpack: gearCapacity("backpack"),
   safeBox: SAFE_CONTAINER_CAPACITY
 };
