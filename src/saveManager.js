@@ -1,5 +1,28 @@
 export const SAVE_KEY = "dead_drop_save";
 export const SAVE_VERSION = 5;
+const BODY_PART_MAX_HP = Object.freeze({
+  head: 35,
+  thorax: 85,
+  stomach: 70,
+  leftArm: 60,
+  rightArm: 60,
+  leftLeg: 65,
+  rightLeg: 65
+});
+
+function normalizeBodyHealth(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const normalized = {};
+  for (const [partId, maxHp] of Object.entries(BODY_PART_MAX_HP)) {
+    const value = raw[partId];
+    if (!Number.isFinite(value)) {
+      normalized[partId] = maxHp;
+    } else {
+      normalized[partId] = Math.max(0, Math.min(maxHp, Math.round(value)));
+    }
+  }
+  return normalized;
+}
 
 export function createDefaultSave() {
   return {
@@ -67,7 +90,7 @@ export class SaveManager {
       safeBox: Array.isArray(save.safeBox) ? save.safeBox : [],
       stash: Array.isArray(save.stash) ? save.stash : [],
       equipment: save.equipment && typeof save.equipment === "object" ? save.equipment : {},
-      bodyHealth: save.bodyHealth && typeof save.bodyHealth === "object" ? save.bodyHealth : null,
+      bodyHealth: normalizeBodyHealth(save.bodyHealth),
       hydration: Number.isFinite(save.hydration) ? Math.max(0, Math.min(100, save.hydration)) : 100,
       energy: Number.isFinite(save.energy) ? Math.max(0, Math.min(100, save.energy)) : 100,
       conditions: Array.isArray(save.conditions) ? save.conditions : [],

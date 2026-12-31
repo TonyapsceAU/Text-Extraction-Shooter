@@ -81,6 +81,7 @@ const state = {
   selectedVendor: vendors[0]?.id ?? "quartermaster",
   audioEnabled: persisted.audioEnabled ?? false,
   seed: persisted.seed ?? 1,
+  deployedUnarmed: false,
   currentExit: null,
   generatorActive: false,
   eventStates: [],
@@ -108,6 +109,28 @@ const state = {
 
 let raidRandom = createSeededRandom(state.seed);
 let audioContext = null;
+const DEATH_RECOVERY_RATIO = {
+  normal: 0.3,
+  suicide: 0.01,
+  exhaustion: 0.01,
+  teamkill: 0.01,
+  disconnect: 0.01,
+  mine: 0.01,
+  unarmed: 0.01
+};
+
+function applyPostDeathHealth(reason = "normal") {
+  const ratio = DEATH_RECOVERY_RATIO[reason] ?? DEATH_RECOVERY_RATIO.normal;
+  const nextBodyHealth = {};
+  for (const [id, , maxHp] of BODY_PARTS) {
+    const floorHp = Math.max(1, Math.round(maxHp * ratio));
+    const currentHp = Number.isFinite(state.bodyHealth[id]) ? state.bodyHealth[id] : 0;
+    nextBodyHealth[id] = Math.max(currentHp, floorHp);
+  }
+  state.bodyHealth = nextBodyHealth;
+  state.hp = totalBodyHealth();
+  state.maxHp = TOTAL_BODY_HP;
+}
 
 function updateContainerCapacities() {
   CONTAINER_CAPACITY.tacticalRig = gearCapacity("tacticalRig", state.equipment, state.facilities);
@@ -603,7 +626,9 @@ function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
     log("流血持續造成 3 點傷害。", "tag-danger");
   }
   if (state.hydration === 0 && random() < 0.12) addCondition("Pain");
-  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) finishRaid(false);
+  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
+    finishRaid(false, { reason: "exhaustion" });
+  }
 }
 
 function restoreAtHideout() {
@@ -670,6 +695,9 @@ function deploy() {
   state.seed = normalizeSeed(requestedSeed || window.crypto?.getRandomValues?.(new Uint32Array(1))[0] || Date.now());
   raidRandom = createSeededRandom(state.seed);
   document.querySelector("#raidSeed").value = String(state.seed);
+  state.deployedUnarmed = !state.equipment.primary
+    && !state.equipment.secondary
+    && !state.equipment.pistol;
   state.currentExit = null;
   state.generatorActive = false;
   state.weather = null;
@@ -730,10 +758,12 @@ function enemyTurn() {
   } else {
     log(`${state.enemy.name} 開火偏出，你躲在掩體後。`);
   }
-  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) finishRaid(false);
+  if (totalBodyHealth() <= 0 || state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
+    finishRaid(false, { reason: "normal" });
+  }
 }
 
-function finishRaid(extracted) {
+function finishRaid(extracted, { reason = "normal" } = {}) {
   if (state.phase === GamePhase.RAID_RESULT) return;
   const carried = allRaidItems();
   const protectedItems = [...state.safeBox];
@@ -764,8 +794,13 @@ function finishRaid(extracted) {
       }
     }
     updateContainerCapacities();
+
+    const effectiveReason = reason === "normal" && state.deployedUnarmed ? "unarmed" : reason;
+    applyPostDeathHealth(effectiveReason);
+
     state.raidResult = {
       extracted: false,
+      reason: effectiveReason,
       gained: 0,
       carried: [],
       lost: [...carried, ...droppedEquipment],
@@ -782,7 +817,12 @@ function finishRaid(extracted) {
   state.enemy = null;
   setPhase(GamePhase.RAID_RESULT);
   persistHideout();
-  log(extracted ? "撤離成功。" : "你陣亡了（KIA）。背包與除近戰外的裝備遺失，安全箱物資保留。", extracted ? "tag-ok" : "tag-danger");
+  log(
+    extracted
+      ? "撤離成功。"
+      : `你陣亡了（KIA · ${state.raidResult.reason}）。背包與除近戰外的裝備遺失，安全箱物資保留。`,
+    extracted ? "tag-ok" : "tag-danger"
+  );
   render();
 }
 
@@ -911,7 +951,7 @@ function resolveDynamicEvent(eventId, choice) {
       log(`強行通過觸發陷阱，${part[1]}受到 ${damage} 點傷害。`, "tag-danger");
       playSound("alarm");
       if (state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
-        finishRaid(false);
+        finishRaid(false, { reason: "mine" });
         return;
       }
     }
@@ -1423,8 +1463,6 @@ async function importSave(file) {
   try {
     const imported = saveManager.importJson(await file.text());
     state.credits = imported.credits;
-    state.hp = imported.maxHp;
-    state.maxHp = imported.maxHp;
     state.facilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...imported.facilities };
     state.equipment = { ...DEFAULT_EQUIPMENT, ...imported.equipment };
     updateContainerCapacities();
@@ -1434,6 +1472,8 @@ async function importSave(file) {
     state.safeBox = imported.safeBox.slice(0, SAFE_CONTAINER_CAPACITY);
     state.stash = imported.stash;
     state.bodyHealth = { ...INITIAL_BODY_HEALTH, ...(imported.bodyHealth ?? {}) };
+    state.hp = totalBodyHealth();
+    state.maxHp = TOTAL_BODY_HP;
     state.hydration = imported.hydration;
     state.energy = imported.energy;
     state.conditions = imported.conditions;

@@ -242,11 +242,12 @@
 ✅ allow to deply with low healtt, 可以在任何血量狀態下進入戰局——就算每個部位都只剩 1% 血量也能開打。
     • 戰死後血量： 正常死亡後 PMC 會回到 30% 血量；若是自殺、體力耗盡、被隊友擊殺、斷線、踩雷或未帶槍進場，則各部位會掉到 1% 血量。
     • 歸零部位（Blacked Limbs）： 帶著 0 HP 的部位撤離後，回到倉庫會自動恢復為 1 HP，之後可照常治療。
+- "..." should close when user click somewhere else
 - add raid history(not nessary)
 - equip and unequiping
     - 方式一：Alt+左键一键装备
     - 方式二：右键菜单
-    - 方式三：拖拽
+    ✅ 方式三：拖拽
 - use universial "margin" , remove hardcode "gap"
 
 - use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
