@@ -83,7 +83,12 @@
 - gun mod : left side(HIDEOUT replace character and IN_RAID replace map )
 
 - base（全域頂列）
-    - menu（`...`）：設定（Settings）、✅ 匯出存檔（Export）、✅ 匯入存檔（Import）、language
+    - menu（`...`）：
+        - 設定（Settings）
+        ✅ 匯出存檔（Export）
+        ✅ 匯入存檔（Import）
+        language
+        - should close when user click somewhere else
 
 # Features
 
@@ -242,7 +247,6 @@
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
 - 新存檔至少有保底刀械
-- "..." should close when user click somewhere else
 - add raid history(not nessary)
 - equip and unequiping
     - 方式一：Alt+左键一键装备

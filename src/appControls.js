@@ -9,7 +9,19 @@ export function bindAppControls({ state, GamePhase, setHideoutTab, setDeployTab,
   document.querySelector("#exportSave").addEventListener("click", downloadSave);
   document.querySelector("#importSave").addEventListener("click", () => document.querySelector("#importFile").click());
   document.querySelector("#importFile").addEventListener("change", (event) => importSave(event.target.files[0]));
-
+  const menuWrap = document.querySelector(".menu-wrap");
+  if (menuWrap) {
+    document.addEventListener("click", (event) => {
+      if (menuWrap.open && !menuWrap.contains(event.target)) {
+        menuWrap.open = false;
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menuWrap.open) {
+        menuWrap.open = false;
+      }
+    });
+  }
   window.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
     const key = event.key.toLowerCase();
