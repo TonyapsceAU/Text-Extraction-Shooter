@@ -238,14 +238,12 @@
 - 倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
-- action log should show exp gain
 - KIA shoudl drop all equipment besided melee and safe container content.
 - add raid history(not nessary)
-- allow weaon should be able to move between 2 weapon slot(sling and back)
-    - equip and unequiping
-        - 方式一：Alt+左键一键装备
-        - 方式二：右键菜单
-        - 方式三：拖拽
+- equip and unequiping
+    - 方式一：Alt+左键一键装备
+    - 方式二：右键菜单
+    - 方式三：拖拽
 
 - use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
     e.g. 

@@ -223,14 +223,26 @@ function playSound(kind = "click") {
   oscillator.stop(now + (kind === "alarm" ? 0.34 : 0.18));
 }
 
+const SKILL_LABELS = {
+  marksmanship: "射擊／後座力控制",
+  scavenging: "搜刮與匿蹤",
+  endurance: "負重與耐力"
+};
+
 function gainSkillXp(skillId, amount) {
   const skill = state.skills[skillId];
-  if (!skill) return;
+  if (!skill || amount <= 0) return;
+  const label = SKILL_LABELS[skillId] ?? skillId;
   skill.xp += amount;
+  let leveledUp = false;
   while (skill.xp >= 100) {
     skill.xp -= 100;
     skill.level += 1;
-    log(`${skillId === "marksmanship" ? "射擊" : skillId === "scavenging" ? "搜刮與匿蹤" : "負重與耐力"}技能提升至 Lv.${skill.level}。`, "tag-ok");
+    leveledUp = true;
+    log(`${label}技能提升至 Lv.${skill.level}。`, "tag-ok");
+  }
+  if (!leveledUp) {
+    log(`獲得 ${label} EXP +${amount}（Lv.${skill.level} · ${skill.xp}/100 XP）。`, "tag-ok");
   }
 }
 
