@@ -22,6 +22,7 @@ import { bindAppControls } from "./appControls.js";
 
 const saveManager = new SaveManager();
 const persisted = saveManager.load();
+const isNewSave = !saveManager.hasSave();
 const machine = new GameStateMachine();
 const map = maps[0];
 const scavenger = enemyTemplates.find((enemy) => enemy.id === "scavenger") ?? enemyTemplates[0];
@@ -38,11 +39,46 @@ const EQUIPMENT_SLOTS = [
   ["armorVest", "Armor Vest"], ["primary", "Sling"], ["secondary", "Back"], ["pistol", "Holster"], ["melee", "Melee"],
   ["tacticalRig", "Tactical Rig"], ["backpack", "Backpack"]
 ];
-const DEFAULT_EQUIPMENT = {
-  primary: "starter-rifle", secondary: null, helmet: "field-helmet", armorVest: "armor-vest", earpiece: "earpiece-basic",
-  faceCover: null, eyewear: null, pistol: null, melee: null, tacticalRig: "starter-rig", backpack: "field-backpack"
+const STARTER_EQUIPMENT = {
+  primary: "colt-m4a1",
+  secondary: "hk-mp5",
+  pistol: "beretta-m9a3",
+  earpiece: "walkers-razor-digital",
+  tacticalRig: "blackhawk-commando-rig",
+  helmet: "usec-cap",
+  armorVest: null,
+  faceCover: null,
+  eyewear: null,
+  melee: null,
+  backpack: "field-backpack"
 };
-const initialEquipment = { ...DEFAULT_EQUIPMENT, ...(persisted.equipment ?? {}) };
+
+const STARTER_STASH_IDS = [
+  "colt-m4a1",
+  "hk-mp5",
+  "beretta-m9a3",
+  "walkers-razor-digital",
+  "ammo-556-m855",
+  "ammo-9x19-m882",
+  "analgin-painkiller", "analgin-painkiller", "analgin-painkiller",
+  "immobilizing-splint", "immobilizing-splint", "immobilizing-splint", "immobilizing-splint",
+  "mre-ration",
+  "water-bottle",
+  "expeditionary-fuel-tank",
+  "ripstop-fabric",
+  "fleece-fabric",
+  "m67-grenade", "m67-grenade",
+  "whiskey"
+];
+
+function buildStarterStash() {
+  return STARTER_STASH_IDS
+    .map((id) => items.find((item) => item.id === id))
+    .filter(Boolean)
+    .map((item) => structuredClone(item));
+}
+
+const initialEquipment = { ...STARTER_EQUIPMENT, ...(persisted.equipment ?? {}) };
 const initialFacilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) };
 function gearCapacity(slot, equipment = initialEquipment, facilities = initialFacilities) {
   const gear = items.find((item) => item.id === equipment[slot]);
@@ -63,7 +99,7 @@ const state = {
   tacticalRig: Array.isArray(persisted.tacticalRig) ? persisted.tacticalRig : [],
   pocket: Array.isArray(persisted.pocket) ? persisted.pocket.slice(0, CONTAINER_CAPACITY.pocket) : [],
   safeBox: Array.isArray(persisted.safeBox) ? persisted.safeBox.slice(0, SAFE_CONTAINER_CAPACITY) : [],
-  stash: Array.isArray(persisted.stash) ? persisted.stash : [],
+  stash: isNewSave ? buildStarterStash() : Array.isArray(persisted.stash) ? persisted.stash : [],
   equipment: initialEquipment,
   bodyHealth: persisted.bodyHealth ?? { ...INITIAL_BODY_HEALTH },
   hydration: persisted.hydration ?? 100,
@@ -1478,7 +1514,7 @@ async function importSave(file) {
     const imported = saveManager.importJson(await file.text());
     state.credits = imported.credits;
     state.facilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...imported.facilities };
-    state.equipment = { ...DEFAULT_EQUIPMENT, ...imported.equipment };
+    state.equipment = { ...STARTER_EQUIPMENT, ...imported.equipment };
     updateContainerCapacities();
     state.backpack = imported.backpack;
     state.tacticalRig = imported.tacticalRig;

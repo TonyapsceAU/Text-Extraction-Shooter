@@ -60,6 +60,12 @@ export class SaveManager {
   constructor(storage = localStorage) {
     this.storage = storage;
   }
+  
+  hasSave() {
+    return Boolean(
+      this.storage.getItem(SAVE_KEY) || this.storage.getItem("dead_drop_save_v1")
+    );
+  }
 
   load() {
     try {

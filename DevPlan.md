@@ -90,6 +90,7 @@
         language
         - should close when user click somewhere else
 
+
 # Features
 
 - character
@@ -149,6 +150,18 @@
         - 戰局內裝卸配件會消耗回合/AP並產生操作噪音，逼迫玩家在 `combat` 與 `looting` 空檔間做風險取捨
     - presets-and-workbench（藏身處整合）
         - 與 `hideout/buildings` 的軍械庫／工作台（Workbench）連動：低等級僅能拆裝基礎配件，升級後解鎖自訂配裝預設（Presets）與一鍵從倉庫/商人補齊零件
+- other
+    ✅ starter gear
+        ✅ 醫療用品：止痛藥（Analgin painkillers）x3、固定夾板（Immobilizing splint）x4（依版本不同還會附帶急救包與繃帶）。
+        ✅ 食物與水：軍用口糧（MRE / Iskra）與飲用水。
+        ✅ 藏身處材料：遠征燃料桶（Expeditionary fuel tank）x1、防撕裂布料（Ripstop fabric）x1、抓絨布料（Fleece fabric）x1。
+        - 突擊步槍	✅Colt M4A1 (5.56x45) x2	or Kalashnikov AK-74M (5.45x39) x2
+        - 衝鋒槍	✅HK MP5 (9x19) x2	or  PP-19-01 "Vityaz-SN" (9x19) x2
+        - 手槍	✅Beretta M9A3 (9x19) x2	or Yarygin MP-443 "Grach" (9x19) x2
+        - 主要彈藥	✅5.56x45mm M855、9x19mm FMJ M882	or 5.45x39mm PS / BP、9x19mm Pst gzh
+        - 戰術耳機	✅Walker's Razor Digital 耳機 x2	or GSSh-01 主動降噪耳機 x2
+        - 胸掛與服飾	✅BlackHawk! Commando 胸掛、USEC 棒球帽	or Triton M43-A 胸掛、BEAR 棒球帽
+        - 投擲物與飲品	✅M67 手榴彈 x2、威士忌 x1	or F-1 手榴彈 x2（或震撼彈）、伏特加 x1
 
 
 # Roadmap
@@ -246,7 +259,6 @@
 - 倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
-- 新存檔至少有保底刀械
 - add raid history(not nessary)
 - equip and unequiping
     - 方式一：Alt+左键一键装备

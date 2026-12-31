@@ -19,5 +19,154 @@
   { "id": "red-dot", "name": "紅點瞄具", "category": "attachment", "value": 180, "weight": 0.3, "modSlot": "optic", "accuracyModifier": 0.05, "fieldSwappable": true },
   { "id": "rifle-mag-armor", "name": "步槍彈匣（穿甲）", "category": "ammo", "value": 130, "weight": 0.6, "ammoType": "armor-piercing", "fieldSwappable": true },
   { "id": "rifle-mag-standard", "name": "步槍彈匣（普通）", "category": "ammo", "value": 65, "weight": 0.5, "ammoType": "standard", "fieldSwappable": true },
-  { "id": "rifle-barrel", "name": "步槍槍管", "category": "weapon", "value": 260, "weight": 1.1, "modSlot": "barrel", "vital": true }
+  { "id": "rifle-barrel", "name": "步槍槍管", "category": "weapon", "value": 260, "weight": 1.1, "modSlot": "barrel", "vital": true },
+  {
+    "id": "colt-m4a1",
+    "name": "Colt M4A1 (5.56x45)",
+    "category": "weapon",
+    "equipmentSlot": "primary",
+    "caliber": "5.56x45",
+    "value": 680,
+    "weight": 3.4,
+    "damageBonus": 14,
+    "accuracyModifier": 0.08,
+    "noiseModifier": 6
+  },
+  {
+    "id": "hk-mp5",
+    "name": "HK MP5 (9x19)",
+    "category": "weapon",
+    "equipmentSlot": "secondary",
+    "caliber": "9x19",
+    "value": 460,
+    "weight": 2.6,
+    "damageBonus": 6,
+    "accuracyModifier": 0.04,
+    "noiseModifier": -2
+  },
+  {
+    "id": "beretta-m9a3",
+    "name": "Beretta M9A3 (9x19)",
+    "category": "weapon",
+    "equipmentSlot": "pistol",
+    "caliber": "9x19",
+    "value": 240,
+    "weight": 1.1,
+    "damageBonus": 2,
+    "accuracyModifier": 0.02,
+    "noiseModifier": -4
+  },
+  {
+    "id": "ammo-556-m855",
+    "name": "5.56x45mm M855 彈藥",
+    "category": "ammo",
+    "caliber": "5.56x45",
+    "value": 85,
+    "weight": 0.35
+  },
+  {
+    "id": "ammo-9x19-m882",
+    "name": "9x19mm FMJ M882 彈藥",
+    "category": "ammo",
+    "caliber": "9x19",
+    "value": 55,
+    "weight": 0.25
+  },
+  {
+    "id": "walkers-razor-digital",
+    "name": "Walker's Razor Digital 耳機",
+    "category": "gear",
+    "equipmentSlot": "earpiece",
+    "value": 190,
+    "weight": 0.35
+  },
+  {
+    "id": "blackhawk-commando-rig",
+    "name": "BlackHawk! Commando 胸掛",
+    "category": "gear",
+    "equipmentSlot": "tacticalRig",
+    "slots": 6,
+    "value": 340,
+    "weight": 1.6
+  },
+  {
+    "id": "usec-cap",
+    "name": "USEC 棒球帽",
+    "category": "gear",
+    "equipmentSlot": "helmet",
+    "armor": 2,
+    "value": 95,
+    "weight": 0.15
+  },
+  {
+    "id": "analgin-painkiller",
+    "name": "止痛藥（Analgin painkillers）",
+    "category": "medical",
+    "value": 110,
+    "weight": 0.1,
+    "heal": 12
+  },
+  {
+    "id": "immobilizing-splint",
+    "name": "固定夾板（Immobilizing splint）",
+    "category": "medical",
+    "value": 130,
+    "weight": 0.2,
+    "heal": 18
+  },
+  {
+    "id": "mre-ration",
+    "name": "軍用口糧（MRE / Iskra）",
+    "category": "medical",
+    "value": 120,
+    "weight": 0.45,
+    "energyRestore": 45,
+    "hydrationRestore": 10
+  },
+  {
+    "id": "water-bottle",
+    "name": "飲用水",
+    "category": "medical",
+    "value": 90,
+    "weight": 0.5,
+    "hydrationRestore": 45,
+    "energyRestore": 5
+  },
+  {
+    "id": "expeditionary-fuel-tank",
+    "name": "遠征燃料桶（Expeditionary fuel tank）",
+    "category": "material",
+    "value": 320,
+    "weight": 4.5
+  },
+  {
+    "id": "ripstop-fabric",
+    "name": "防撕裂布料（Ripstop fabric）",
+    "category": "material",
+    "value": 150,
+    "weight": 0.3
+  },
+  {
+    "id": "fleece-fabric",
+    "name": "抓絨布料（Fleece fabric）",
+    "category": "material",
+    "value": 140,
+    "weight": 0.35
+  },
+  {
+    "id": "m67-grenade",
+    "name": "M67 手榴彈",
+    "category": "material",
+    "value": 260,
+    "weight": 0.4
+  },
+  {
+    "id": "whiskey",
+    "name": "威士忌",
+    "category": "medical",
+    "value": 220,
+    "weight": 0.75,
+    "hydrationRestore": 15,
+    "energyRestore": 25
+  }
 ]
