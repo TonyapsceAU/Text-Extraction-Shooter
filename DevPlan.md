@@ -76,7 +76,10 @@
 ✅ RAID_RESULT
     ✅ result：✅ 撤離／KIA 判定、✅ 角色傷勢與狀態摘要、✅ 保留／遺失物品清單、收益與經驗結算
     ✅ buttons：✅ Back to Hideout
-
+    ✅ allow to deply with low healtt, 可以在任何血量狀態下進入戰局——就算每個部位都只剩 1% 血量也能開打。
+        ✅ 低血量警告： 若 PMC 處於受傷狀態，部署畫面會跳出紅字警告提示血量極低，但你仍可直接按下去開始戰局。
+        ✅ 戰死後血量： 正常死亡後 PMC 會回到 30% 血量；若是自殺、體力耗盡、被隊友擊殺、斷線、踩雷或未帶槍進場，則各部位會掉到 1% 血量。
+        ✅ 歸零部位（Blacked Limbs）： 帶著 0 HP 的部位撤離後，回到倉庫會自動恢復為 1 HP，之後可照常治療。
 - gun mod : left side(HIDEOUT replace character and IN_RAID replace map )
 
 - base（全域頂列）
@@ -239,9 +242,6 @@
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
 - 新存檔至少有保底刀械
-✅ allow to deply with low healtt, 可以在任何血量狀態下進入戰局——就算每個部位都只剩 1% 血量也能開打。
-    • 戰死後血量： 正常死亡後 PMC 會回到 30% 血量；若是自殺、體力耗盡、被隊友擊殺、斷線、踩雷或未帶槍進場，則各部位會掉到 1% 血量。
-    • 歸零部位（Blacked Limbs）： 帶著 0 HP 的部位撤離後，回到倉庫會自動恢復為 1 HP，之後可照常治療。
 - "..." should close when user click somewhere else
 - add raid history(not nessary)
 - equip and unequiping
@@ -465,4 +465,5 @@
                 ‌命中率累积‌：发现玩家后持续警戒，‌时间越久命中率越高‌，躲掩体也会被预瞄。
                 ‌难度差异‌：困难以上 AI 换 AK 系与 7.62×39 弹，‌200 米爆头、三人以上包抄‌。
                 ‌9 月削弱‌：超 15 秒未发现玩家不再瞄头，‌首次发现瞄准时间延长‌。
+        
 - insurence

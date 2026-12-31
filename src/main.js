@@ -132,6 +132,18 @@ function applyPostDeathHealth(reason = "normal") {
   state.maxHp = TOTAL_BODY_HP;
 }
 
+function restoreBlackedLimbs() {
+  const nextBodyHealth = {};
+  for (const [id] of BODY_PARTS) {
+    const currentHp = Number.isFinite(state.bodyHealth[id]) ? state.bodyHealth[id] : 0;
+    nextBodyHealth[id] = currentHp <= 0 ? 1 : currentHp;
+  }
+  state.bodyHealth = nextBodyHealth;
+  state.hp = totalBodyHealth();
+  state.maxHp = TOTAL_BODY_HP;
+}
+
+
 function updateContainerCapacities() {
   CONTAINER_CAPACITY.tacticalRig = gearCapacity("tacticalRig", state.equipment, state.facilities);
   CONTAINER_CAPACITY.backpack = gearCapacity("backpack", state.equipment, state.facilities);
@@ -772,6 +784,7 @@ function finishRaid(extracted, { reason = "normal" } = {}) {
     const gained = carried.reduce((sum, item) => sum + (item.value ?? 0), 0) + extractionBonus;
     state.credits += extractionBonus;
     returnExtractedInventory();
+    restoreBlackedLimbs()
     state.raidResult = {
       extracted: true,
       gained,
@@ -1436,6 +1449,7 @@ function moveSafeBoxToStash() {
 
 function returnToHideout() {
   setPhase(GamePhase.HIDEOUT);
+  restoreBlackedLimbs();
   state.buildingIndex = 0;
   state.noise = 0;
   state.extractTurnsLeft = 0;
