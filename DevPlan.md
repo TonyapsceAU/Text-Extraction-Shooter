@@ -239,8 +239,7 @@
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
 - 新存檔至少有保底刀械
-- allow to deply with low healtt, 可以在任何血量狀態下進入戰局——就算每個部位都只剩 1% 血量也能開打。
-    • 低血量警告： 若 PMC 處於受傷狀態，部署畫面會跳出紅字警告提示血量極低，但你仍可直接按下去開始戰局。
+✅ allow to deply with low healtt, 可以在任何血量狀態下進入戰局——就算每個部位都只剩 1% 血量也能開打。
     • 戰死後血量： 正常死亡後 PMC 會回到 30% 血量；若是自殺、體力耗盡、被隊友擊殺、斷線、踩雷或未帶槍進場，則各部位會掉到 1% 血量。
     • 歸零部位（Blacked Limbs）： 帶著 0 HP 的部位撤離後，回到倉庫會自動恢復為 1 HP，之後可照常治療。
 - add raid history(not nessary)
@@ -248,6 +247,7 @@
     - 方式一：Alt+左键一键装备
     - 方式二：右键菜单
     - 方式三：拖拽
+there should be a gap/margin betwin buttons/text/lable , can it be allpy to global
 
 - use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
     e.g. 

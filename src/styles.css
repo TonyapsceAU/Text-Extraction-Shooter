@@ -258,3 +258,15 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .result-loss strong { color: var(--warn); }
 .result-empty { padding: 10px 9px; color: var(--muted); font-size: 10px; }
 .result-shell > button { min-width: 180px; }
+
+
+.preflight-warning {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #e66c6214;
+  border: 1px solid #e66c6255;
+  border-radius: 7px;
+  color: var(--danger);
+  font-size: 10px;
+  line-height: 1.5;
+}

@@ -1693,6 +1693,17 @@ function renderDeploy() {
     checklist.append(row);
   });
   card.append(checklist, makeButton("確認配裝並部署", deploy, { className: "primary-button" }));
+  const currentHp = totalBodyHealth();
+  const isCriticalBody = state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0;
+  const isLowHp = currentHp < TOTAL_BODY_HP;
+  if (isLowHp || isCriticalBody) {
+    const warning = document.createElement("p");
+    warning.className = "preflight-warning tag-danger";
+    warning.textContent = isCriticalBody
+      ? `警告：PMC 血量極低（${currentHp}/${TOTAL_BODY_HP}，關鍵部位已受重創），仍可強行部署但風險極高。`
+      : `警告：PMC 處於受傷狀態（${currentHp}/${TOTAL_BODY_HP}），建議先回補；仍可直接開始戰局。`;
+    card.append(warning);
+  }
   preflight.append(card);
 }
 
