@@ -8,33 +8,33 @@
         ✅ inventory：Tactical Rig、Pocket、Backpack、Safe Container（安全箱）
         - storage：
             ✅ 倉庫（Stash）
-            - 轉移、
-            - 堆疊、
-            - 篩選、
+            - 轉移
+            - 堆疊
+            - 篩選
             - 快速裝備／卸下
     - shops : left-venders shop + middle-trade + right-stogae
         ✅ vendors：
-            ✅ 買入（Buy）、
-            ✅ 出售（Sell）、
-            ✅ 以物易物（Trade／Barter）、
+            ✅ 買入（Buy）
+            ✅ 出售（Sell）
+            ✅ 以物易物（Trade／Barter）
             - 商人委託（Tasks）
         ✅ storage-bridge：僅供賣出或將戰利品轉入 Stash（實際整理仍以 `loadout/storage` 為單一來源）
     ✅ missions : task / story-quests
         ✅ tasks：
-            ✅ 進行中委託、
-            ✅ 進度追蹤、
-            ✅ 獎勵預覽、
+            ✅ 進行中委託
+            ✅ 進度追蹤
+            ✅ 獎勵預覽
             ✅ 交付按鈕
         ✅ story-quests：
-            ✅ NPC 對話節點、
-            ✅ 主線／支線狀態、
+            ✅ NPC 對話節點
+            ✅ 主線／支線狀態
             ✅ 解鎖條件
         ✅ buttons：分頁切換 (task / story-quests)
     - deploy : map / preflight
         - map：
-            - 地圖選擇、
-            ✅ 風險階級、
-            ✅ 撤離點條件、
+            - 地圖選擇
+            ✅ 風險階級
+            ✅ 撤離點條件
             ✅ 出生點預覽
         - preflight：
             - 建議裝備、
@@ -47,13 +47,20 @@
         - attachment-slots：槍管／槍口（Muzzle）、護木／導軌（Handguard / Rail）、光學瞄具（Optic）、戰術配件（Tactical：雷射/手電）、彈匣（Magazine）、槍托（Stock）、握把（Grip）、機匣／內部（Receiver / Core）
         - stats-preview：對比改裝前後數值（`Accuracy`、`Recoil`、`Ergonomics`、`Noise`、`Weight`、`Effective Range`）
         - buttons：`Back to Character`、一鍵卸下所有配件（Strip Parts）、儲存預設（Save Preset，解鎖工作台後開放）
-    - buttons：分頁切換（Loadout / Shops / Missions / Deploy）、一鍵回補／治療、部署進場
+    ✅ buttons： 
+        ✅ 分頁切換（Loadout / Shops / Missions / Deploy）
+        ✅ 一鍵回補／治療
+        ✅ 部署進場
 
 - IN_RAID
-    - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: left-map + middle-action log + right-character column
-        - map：建築節點地圖、可選目標地點、路線距離、撤離點與條件標示
+    - shared-layout（固定骨架；戰鬥與搜刮動作可直接使用，不需切換模式）: ✅ left-map + ✅ middle-action log + ✅right-character column
+        - map：
+            ✅ 建築節點地圖
+            ✅ 可選目標地點
+            - 路線距離
+            ✅ 撤離點與條件標示
         ✅ action-log：戰鬥／搜刮／噪音／事件紀錄
-        - character：共用 Operator 面板（Loadout / Health + Stats）
+        - character：✅共用 Operator 面板（Loadout / Health + Stats）
             - OPERATOR STATUS : HP、部位狀態、水分／能量、噪音值、快捷用藥／換彈／入箱
             - carried inventory：獨立面板，置於 Operator 下方
     - actions
@@ -66,14 +73,14 @@
         - buttons：`Back to Map`、`Strip Accessible Parts`
     - buttons：移動、搜刮、開火／掩體、使用消耗品、啟動撤離
 
-- RAID_RESULT
-    - result：撤離／KIA 判定、角色傷勢與狀態摘要、保留／遺失物品清單、收益與經驗結算
-    - buttons：Back to Hideout
+✅ RAID_RESULT
+    ✅ result：✅ 撤離／KIA 判定、✅ 角色傷勢與狀態摘要、✅ 保留／遺失物品清單、收益與經驗結算
+    ✅ buttons：✅ Back to Hideout
 
 - gun mod : left side(HIDEOUT replace character and IN_RAID replace map )
 
 - base（全域頂列）
-    - menu（`...`）：設定（Settings）、匯出存檔（Export）、匯入存檔（Import）、language
+    - menu（`...`）：設定（Settings）、✅ 匯出存檔（Export）、✅ 匯入存檔（Import）、language
 
 # Features
 
@@ -239,12 +246,14 @@
         - 方式一：Alt+左键一键装备
         - 方式二：右键菜单
         - 方式三：拖拽
-- currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
+
+- use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
     e.g. 
         character.html , use it in both hidout-loadout and inraid
         inventory.html , use it in both hidout-loadout and inraid
         storage, use in both hidout-loadout and hidout-shop
-- more
+- 3 page mission summary.
+- more details
     - health
         ‌- 头部（35血）/ 胸部（80血）‌：归零立即死亡，无法用手术包修复。
         ‌- 胃部（70血）‌：归零后能量和水分流失极快，伴随咳嗽呻吟暴露位置，需手术包修复。
