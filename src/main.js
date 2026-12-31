@@ -1182,11 +1182,46 @@ function unequipEquipment(slot) {
   render();
 }
 
+const WEAPON_SLOTS = ["primary", "secondary"];
+
+function isWeaponSlotSwap(source, destination) {
+  return source?.kind === "equipment"
+    && destination?.kind === "equipment"
+    && WEAPON_SLOTS.includes(source.slot)
+    && WEAPON_SLOTS.includes(destination.slot)
+    && source.slot !== destination.slot;
+}
+
+function swapWeaponSlots(fromSlot, toSlot) {
+  const fromItem = equippedItem(fromSlot);
+  const toItem = equippedItem(toSlot);
+  if (!fromItem && !toItem) return;
+  if (fromItem && !canEquipItemInSlot(fromItem, toSlot)) {
+    log("此物品與目標裝備槽不相符。", "tag-warn");
+    return;
+  }
+  if (toItem && !canEquipItemInSlot(toItem, fromSlot)) {
+    log("此物品與目標裝備槽不相符。", "tag-warn");
+    return;
+  }
+  state.equipment[fromSlot] = toItem?.id ?? null;
+  state.equipment[toSlot] = fromItem?.id ?? null;
+  persistHideout();
+  render();
+}
+
 function moveDraggedItem(source, destination) {
   if (!source || !destination) return;
   const hideoutContainers = ["tacticalRig", "pocket", "backpack", "safeBox"];
 
   if (destination.kind === "equipment") {
+    if (isWeaponSlotSwap(source, destination)) {
+      if (state.phase === GamePhase.HIDEOUT
+        || ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase) && state.raidCharacterTab === "loadout")) {
+        swapWeaponSlots(source.slot, destination.slot);
+      }
+      return;
+    }
     if (source.kind === "raidContainer") {
       if (!["raidRig", "raidPocket", "raidBag", "safeBox"].includes(source.container)) return;
       const container = getRaidContainer(source.container);
