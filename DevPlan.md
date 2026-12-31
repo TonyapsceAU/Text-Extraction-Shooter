@@ -238,7 +238,8 @@
 - 倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
-- KIA shoudl drop all equipment besided melee and safe container content.
+- 新存檔至少有保底刀械
+- allow to deply with low health
 - add raid history(not nessary)
 - equip and unequiping
     - 方式一：Alt+左键一键装备

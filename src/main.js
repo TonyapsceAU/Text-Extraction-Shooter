@@ -754,11 +754,21 @@ function finishRaid(extracted) {
       energy: state.energy
     };
   } else {
+    const droppedEquipment = [];
+    for (const [slot] of EQUIPMENT_SLOTS) {
+      if (slot === "melee") continue;
+      const item = equippedItem(slot);
+      if (item) {
+        droppedEquipment.push(structuredClone(item));
+        state.equipment[slot] = null;
+      }
+    }
+    updateContainerCapacities();
     state.raidResult = {
       extracted: false,
       gained: 0,
       carried: [],
-      lost: carried,
+      lost: [...carried, ...droppedEquipment],
       protected: protectedItems,
       bodyHealth: { ...state.bodyHealth },
       conditions: [...state.conditions],
@@ -772,7 +782,7 @@ function finishRaid(extracted) {
   state.enemy = null;
   setPhase(GamePhase.RAID_RESULT);
   persistHideout();
-  log(extracted ? "撤離成功。" : "你陣亡了（KIA）。背包物資遺失，安全箱物資保留。", extracted ? "tag-ok" : "tag-danger");
+  log(extracted ? "撤離成功。" : "你陣亡了（KIA）。背包與除近戰外的裝備遺失，安全箱物資保留。", extracted ? "tag-ok" : "tag-danger");
   render();
 }
 
