@@ -247,7 +247,7 @@
     - 方式一：Alt+左键一键装备
     - 方式二：右键菜单
     - 方式三：拖拽
-there should be a gap/margin betwin buttons/text/lable , can it be allpy to global
+- use universial "margin" , remove hardcode "gap"
 
 - use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
     e.g. 
