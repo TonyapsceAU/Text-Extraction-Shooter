@@ -652,12 +652,12 @@ function setDeployTab(tab) {
 }
 
 function deploy() {
-  if (state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
-    log("部署取消：Head 或 Thorax 為 0 HP，請先治療。", "tag-danger");
-    setHideoutTab("loadout");
-    setCharacterTab("health");
-    return;
-  }
+  // if (state.bodyHealth.head <= 0 || state.bodyHealth.thorax <= 0) {
+  //   log("部署取消：Head 或 Thorax 為 0 HP，請先治療。", "tag-danger");
+  //   setHideoutTab("loadout");
+  //   setCharacterTab("health");
+  //   return;
+  // }
   if (Object.values(CONTAINER_CAPACITY).some((capacity, index) => {
     const key = Object.keys(CONTAINER_CAPACITY)[index];
     return state[key].length > capacity;
