@@ -172,6 +172,55 @@
         • Ctrl + Left-Click: Instantly transfers the item between your stash/inventory and an open container, backpack, or looting body without dragging.
         • Alt + Left-Click: Instantly equips the item (weapons, armor, helmets, rigs, backpacks, headsets) directly onto your character if the slot is empty.
         • Shift + Left-Click: Moves an item directly to your Sorting Table (when in your main Stash).
+- 3 page mission summary. leave the info slot empty or "--" if they were not yet implement
+    - 第一頁：擊殺名單（Kills）
+        ✅ no.(由先到後列出所有確認擊殺)
+        ✅ map
+        - time
+        ✅ name
+        - level
+        - 陣營（USEC、BEAR、Scav、Boss）
+        - status:
+            ✅ 使用武器
+            - 致命部位（例如 Head, eyes 頭眼或 Thorax 胸腔）
+    - 第二頁：戰局數據（Statistics / Data）
+        - health
+            - body part least damage taken 
+            ✅ totle amount of healing 治療量
+            ✅ totle amount of rehydration
+            ✅ totle amount of energy intake
+        - search
+            - travel distence 移動距離
+            - found rubles
+            ✅ search bodys
+            ✅ found attcaments
+            ✅ found projectiles
+            ✅ found foods
+            ✅ found keys
+            ✅ found barter items
+            ✅ found equipment
+        - combat
+            - 將總傷害分為對肉體造成傷害（Damage dealt to body）
+            - 被護甲吸收傷害（Damage absorbed by armor）
+            ✅ 記錄消耗彈藥數
+            ✅ 命中數
+            ✅ 整體命中率
+            - 最遠擊殺距離與爆頭數
+            - pmc kill count
+            - bear kill count
+            - usec kill count
+            - scave kill count
+    - 第三頁：經驗值結算（Experience / EXP）
+        - 各項經驗來源
+            ✅ 擊殺經驗（擊殺時 +100）
+            - 爆頭加成（目前固定 "--"）
+            - 連殺加成（目前固定 "--"）
+            ✅ 搜刮經驗（搜刮點 +25、搜屍 +15）
+            ✅ 探索經驗（移動節點 +20）
+            ✅ 治療經驗（治療 +15）
+        - 撤離狀態倍率
+            ✅ Survived 1.5×、KIA/MIA 0.75×、Left the Action 0×（⚠️ main_2.js 的 KIA 分支漏傳 missionSummary 與 statusKey）
+            - Run-Through 0.5×（倍率表有定義，但目前沒有判定／觸發條件）
 
 # Roadmap
 - missing gun modifications
@@ -213,45 +262,6 @@
         - 版面與 CSS（各自獨立）：index.html 分別有 #left-character（藏身處）與 #right-character（戰局），兩邊的 tab 控制也拆成 data-character-tab 與 data-raid-character-tab。   
 - inventory not updating
 - get all from rig,pocket and safe container
-
-- 3 page mission summary. leave the info slot empty or "--" if they were not yet implement
-    第一頁：擊殺名單（Kills）
-        no.(由先到後列出所有確認擊殺)
-        map
-        time
-        name
-        level
-        陣營（USEC、BEAR、Scav、Boss）
-        status:
-            使用武器
-            致命部位（例如 Head, eyes 頭眼或 Thorax 胸腔）
-    第二頁：戰局數據（Statistics / Data）
-        health
-            body part least damage taken 
-            totle amount of healing 治療量
-            totle amount of rehydration
-            totle amount of energy intake
-        search
-            travel distence 移動距離
-            found rubles
-            search bodys
-            found attcaments
-            found projectiles
-            found foods
-            found keys
-            found barter items
-            found equipment
-        combat
-            記錄消耗彈藥數
-            命中數
-            整體命中率
-            最遠擊殺距離與爆頭數
-            將總傷害分為對肉體造成傷害（Damage dealt to body）
-            被護甲吸收傷害（Damage absorbed by armor）
-    第三頁：經驗值結算（Experience / EXP）
-        • 各項經驗來源： 分別列出擊殺（含爆頭與連殺加成）、搜刮、探索與治療所獲得的經驗值。
-        • 撤離狀態倍率： 最後乘上本場狀態倍率——撤離成功（Survived）1.5×、陣亡／失蹤（KIA/MIA）0.75×、匆匆逃離（Run-Through）0.5×、主動離場（Left the Action）0×。
-
 
 
 
