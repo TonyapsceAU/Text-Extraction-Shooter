@@ -11,6 +11,16 @@ import storyQuests from "../data/storyQuests.json";
 import { SaveManager } from "./saveManager.js";
 import { GamePhase, GameStateMachine } from "./stateMachine.js";
 import { createSeededRandom, normalizeSeed } from "./random.js";
+import { BODY_PARTS, BARTER_OFFERS, EQUIPMENT_SLOTS, FACILITY_DEFS } from "./gameDefinitions.js";
+import {
+  calculateEffectiveNoise, calculateGearCapacity, calculateLoadoutWeight,
+  canEquipItemInSlot, canReplaceContainerEquipment, getContainerCapacityKey, isOverweight as checkOverweight,
+  moveItemBetweenContainers, placeItemInContainers, planEquipmentSwap, returnRaidContainers
+} from "./inventoryService.js";
+import {
+  calculateActionEffects, calculateEnemyHitChance, calculateIncomingDamage,
+  calculatePlayerHitChance, calculatePlayerShotDamage
+} from "./combatEngine.js";
 import { appendSectionLabel, configureUi, inventoryGroup, itemRow, makeButton, metricGrid, setDragSource, setDropTarget, statusMetric, textLine } from "./ui.js";
 import { renderResultView } from "./resultView.js";
 import { renderRaidMapView } from "./raidMapView.js";
@@ -28,17 +38,7 @@ const map = maps[0];
 const scavenger = enemyTemplates.find((enemy) => enemy.id === "scavenger") ?? enemyTemplates[0];
 const bandage = items.find((item) => item.id === "bandage");
 const SAFE_CONTAINER_CAPACITY = 1;
-const BODY_PARTS = [
-  ["head", "Head", 35], ["thorax", "Thorax", 85], ["stomach", "Stomach", 70],
-  ["leftArm", "Left Arm", 60], ["rightArm", "Right Arm", 60],
-  ["leftLeg", "Left Leg", 65], ["rightLeg", "Right Leg", 65]
-];
 const TOTAL_BODY_HP = BODY_PARTS.reduce((sum, [, , hp]) => sum + hp, 0);
-const EQUIPMENT_SLOTS = [
-  ["earpiece", "Earpiece"], ["helmet", "Helmet"], ["faceCover", "Face Cover"], ["eyewear", "Eyewear"],
-  ["armorVest", "Armor Vest"], ["primary", "Sling"], ["secondary", "Back"], ["pistol", "Holster"], ["melee", "Melee"],
-  ["tacticalRig", "Tactical Rig"], ["backpack", "Backpack"]
-];
 const STARTER_EQUIPMENT = {
   primary: "colt-m4a1",
   secondary: "hk-mp5",
@@ -81,9 +81,7 @@ function buildStarterStash() {
 const initialEquipment = { ...STARTER_EQUIPMENT, ...(persisted.equipment ?? {}) };
 const initialFacilities = { medical: 0, armory: 0, storage: 0, intel: 0, ...(persisted.facilities ?? {}) };
 function gearCapacity(slot, equipment = initialEquipment, facilities = initialFacilities) {
-  const gear = items.find((item) => item.id === equipment[slot]);
-  if (!gear) return 0;
-  return (gear.slots ?? 0) + (slot === "backpack" ? (facilities.storage ?? 0) * 2 : 0);
+  return calculateGearCapacity(slot, equipment, items, facilities);
 }
 const CONTAINER_CAPACITY = {
   tacticalRig: gearCapacity("tacticalRig"),
@@ -370,11 +368,6 @@ function sellToVendor(index, source = "stash") {
   render();
 }
 
-const BARTER_OFFERS = [
-  { id: "field-medkit", title: "戰地急救包", reward: "bandage", cost: [{ itemId: "gunpowder", count: 1 }, { itemId: "suppressor-parts", count: 1 }] },
-  { id: "ration-pack", title: "補給口糧組", reward: "field-ration", cost: [{ itemId: "gunpowder", count: 1 }] }
-];
-
 function barter(offerId) {
   const offer = BARTER_OFFERS.find((entry) => entry.id === offerId);
   const reward = items.find((entry) => entry.id === offer?.reward);
@@ -437,13 +430,6 @@ function completeStoryStage(questId) {
   persistHideout();
   render();
 }
-
-const FACILITY_DEFS = [
-  { id: "medical", name: "醫療站", description: "降低回補治療費用，每級 12%。", costs: [350, 600, 900] },
-  { id: "armory", name: "軍械庫／工作台", description: "每級提升射擊命中率 2%，並解鎖部分高階貨品。", costs: [400, 650, 950] },
-  { id: "storage", name: "倉庫擴容", description: "每級增加背包 2 格容量。", costs: [450, 700, 1050] },
-  { id: "intel", name: "情報中心", description: "降低商人購買價格並提升出售估價。", costs: [500, 750, 1100] }
-];
 
 function upgradeFacility(facilityId) {
   const facility = FACILITY_DEFS.find((entry) => entry.id === facilityId);
@@ -515,7 +501,8 @@ function renderVendorShop() {
 function renderMissions() {
   renderMissionView({
     board: document.querySelector("#missionBoard"), state, storyQuests, npcs, tasks, vendors, items,
-    makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask
+    makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask,
+    onStoryTabChange: (tab) => { state.selectedStoryTab = tab; renderMissions(); }
   });
 }
 
@@ -544,16 +531,18 @@ function allRaidItems() {
 }
 
 function returnExtractedInventory() {
-  [
-    [state.raidRig, state.tacticalRig, CONTAINER_CAPACITY.tacticalRig],
-    [state.raidPocket, state.pocket, CONTAINER_CAPACITY.pocket],
-    [state.raidBag, state.backpack, CONTAINER_CAPACITY.backpack]
-  ].forEach(([raidContainer, hideoutContainer, capacity]) => {
-    const itemsToReturn = raidContainer.splice(0);
-    const availableSlots = Math.max(0, capacity - hideoutContainer.length);
-    hideoutContainer.push(...itemsToReturn.slice(0, availableSlots));
-    state.stash.push(...itemsToReturn.slice(availableSlots));
+  const result = returnRaidContainers({
+    raidContainers: { raidRig: state.raidRig, raidPocket: state.raidPocket, raidBag: state.raidBag },
+    hideoutContainers: { tacticalRig: state.tacticalRig, pocket: state.pocket, backpack: state.backpack },
+    capacities: CONTAINER_CAPACITY
   });
+  state.raidRig = result.raidContainers.raidRig;
+  state.raidPocket = result.raidContainers.raidPocket;
+  state.raidBag = result.raidContainers.raidBag;
+  state.tacticalRig = result.hideoutContainers.tacticalRig;
+  state.pocket = result.hideoutContainers.pocket;
+  state.backpack = result.hideoutContainers.backpack;
+  state.stash.push(...result.stash);
 }
 
 function getRaidContainer(container) {
@@ -571,40 +560,36 @@ function totalRaidCapacity() {
   return CONTAINER_CAPACITY.tacticalRig + CONTAINER_CAPACITY.pocket + CONTAINER_CAPACITY.backpack;
 }
 
-function calculateWeight(itemsInBag) {
-  return itemsInBag.reduce((sum, item) => sum + (item.weight ?? (item.category === "medical" ? 0.2 : 0.5)), 0);
-}
-
 function totalLoadoutWeight() {
-  const carried = state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING
-    ? [...state.raidRig, ...state.raidPocket, ...state.raidBag, ...state.safeBox]
-    : [...state.tacticalRig, ...state.pocket, ...state.backpack, ...state.safeBox];
-  const gear = Object.values(state.equipment).map((id) => items.find((item) => item.id === id)).filter(Boolean);
-  return calculateWeight([...carried, ...gear]);
+  const containers = state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING
+    ? [state.raidRig, state.raidPocket, state.raidBag, state.safeBox]
+    : [state.tacticalRig, state.pocket, state.backpack, state.safeBox];
+  return calculateLoadoutWeight({ containers, equipment: state.equipment, items });
 }
 
 function isOverweight() {
-  return totalLoadoutWeight() > 18 + (state.skills.endurance.level ?? 0) * 1.5;
+  return checkOverweight(totalLoadoutWeight(), state.skills.endurance.level ?? 0);
 }
 
 function effectiveNoise(baseNoise = 0) {
-  return Math.max(0, Math.round(baseNoise + Math.max(0, totalLoadoutWeight() - 12) * 1.8));
+  return calculateEffectiveNoise(baseNoise, totalLoadoutWeight());
 }
 
 function placeRaidItem(item) {
-  if (state.raidBag.length < CONTAINER_CAPACITY.backpack) state.raidBag.push(item);
-  else if (state.raidPocket.length < CONTAINER_CAPACITY.pocket) state.raidPocket.push(item);
-  else if (state.raidRig.length < CONTAINER_CAPACITY.tacticalRig) state.raidRig.push(item);
-  else return false;
+  const result = placeItemInContainers(item, {
+    raidBag: state.raidBag,
+    raidPocket: state.raidPocket,
+    raidRig: state.raidRig
+  }, {
+    raidBag: CONTAINER_CAPACITY.backpack,
+    raidPocket: CONTAINER_CAPACITY.pocket,
+    raidRig: CONTAINER_CAPACITY.tacticalRig
+  }, ["raidBag", "raidPocket", "raidRig"]);
+  if (!result.ok) return false;
+  state.raidBag = result.containers.raidBag;
+  state.raidPocket = result.containers.raidPocket;
+  state.raidRig = result.containers.raidRig;
   return true;
-}
-
-function canEquipItemInSlot(item, slot) {
-  if (!item || !slot) return false;
-  if (item.equipmentSlot === slot) return true;
-  return item.category === "weapon"
-    && ["primary", "secondary"].includes(item.equipmentSlot)
-    && ["primary", "secondary"].includes(slot);
 }
 
 function equipFromRaidInventory(container, index, targetSlot = null) {
@@ -618,26 +603,25 @@ function equipFromRaidInventory(container, index, targetSlot = null) {
     return;
   }
   const currentItem = equippedItem(slot);
-  const removesFromRig = source === state.raidRig ? 1 : 0;
-  const removesFromBag = source === state.raidBag ? 1 : 0;
   const newCapacity = slot === "tacticalRig" || slot === "backpack"
     ? (candidate.slots ?? 0) + (slot === "backpack" ? (state.facilities.storage ?? 0) * 2 : 0)
     : null;
-
-  if (slot === "tacticalRig" && state.raidRig.length - removesFromRig > newCapacity) {
-    log("先清空戰術胸掛內多出的物品，才能更換裝備。", "tag-warn");
-    return;
-  }
-  if (slot === "backpack" && state.raidBag.length - removesFromBag > newCapacity) {
-    log("先清空背包內多出的物品，才能更換裝備。", "tag-warn");
-    return;
-  }
-  const projectedCount = raidInventoryCount() - (source === state.safeBox ? 0 : 1) + (currentItem ? 1 : 0);
-  const projectedCapacity = newCapacity === null
-    ? totalRaidCapacity()
-    : totalRaidCapacity() - CONTAINER_CAPACITY[slot] + newCapacity;
-  if (projectedCount > projectedCapacity) {
-    log("沒有足夠的容器空間收納替換下來的裝備。", "tag-warn");
+  const capacityCheck = canReplaceContainerEquipment({
+    slot,
+    candidate: { ...candidate, slots: newCapacity },
+    itemCount: slot === "tacticalRig" ? state.raidRig.length : state.raidBag.length,
+    sourceContainer: container,
+    totalItemCount: raidInventoryCount(),
+    currentItem,
+    currentCapacity: CONTAINER_CAPACITY[slot] ?? 0,
+    totalCapacity: totalRaidCapacity()
+  });
+  if (!capacityCheck.ok) {
+    log(capacityCheck.reason === "rig-overflow"
+      ? "先清空戰術胸掛內多出的物品，才能更換裝備。"
+      : capacityCheck.reason === "backpack-overflow"
+        ? "先清空背包內多出的物品，才能更換裝備。"
+        : "沒有足夠的容器空間收納替換下來的裝備。", "tag-warn");
     return;
   }
 
@@ -661,13 +645,20 @@ function removeRaidItem(container, index) {
 }
 
 function addActionCost({ noise = 0, energy = 4, hydration = 2 } = {}) {
-  const enduranceDiscount = Math.max(0.7, 1 - (state.skills.endurance.level ?? 0) * 0.03);
-  state.energy = Math.max(0, state.energy - energy * enduranceDiscount * (state.hydration < 15 ? 1.5 : 1));
-  state.hydration = Math.max(0, state.hydration - hydration);
-  const indoorMultiplier = currentBuilding()?.noiseTransmission ?? 1;
-  const weightMultiplier = isOverweight() ? 1.65 : 1;
-  state.noise += Math.round(noise * indoorMultiplier * weightMultiplier);
-  if (isOverweight()) log("超重負荷：移動受限，行動噪音增加。", "tag-warn");
+  const effects = calculateActionEffects({
+    energyCost: energy,
+    hydrationCost: hydration,
+    noise,
+    energy: state.energy,
+    hydration: state.hydration,
+    enduranceLevel: state.skills.endurance.level ?? 0,
+    noiseTransmission: currentBuilding()?.noiseTransmission ?? 1,
+    loadoutWeight: totalLoadoutWeight()
+  });
+  state.energy = effects.energy;
+  state.hydration = effects.hydration;
+  state.noise += effects.noise;
+  if (effects.isEncumbered) log("超重負荷：移動受限，行動噪音增加。", "tag-warn");
   if (state.conditions.includes("Bleeding")) {
     const part = BODY_PARTS.find(([id]) => state.bodyHealth[id] > 0);
     if (part) state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - 3);
@@ -789,14 +780,22 @@ function enemyTurn() {
     return;
   }
   const cover = currentBuilding()?.cover ?? 0;
-  const hitChance = Math.max(0.08, Math.min(0.85, state.enemy.accuracy + state.noise * 0.002 - cover * 0.35 - (state.inCover ? 0.28 : 0)));
+  const hitChance = calculateEnemyHitChance({
+    accuracy: state.enemy.accuracy,
+    noise: state.noise,
+    cover,
+    inCover: state.inCover
+  });
   if (random() < hitChance) {
     const part = BODY_PARTS[Math.floor(random() * BODY_PARTS.length)];
     const armor = equippedItem("armorVest")?.armor ?? 0;
     const helmetArmor = equippedItem("helmet")?.armor ?? 0;
     const partArmor = part[0] === "head" ? helmetArmor : part[0] === "thorax" || part[0] === "stomach" ? armor : 0;
-    const armorReduction = Math.min(0.7, partArmor / 100);
-    const damage = Math.max(1, Math.round(state.enemy.damage * (1 - armorReduction) * (state.inCover ? 0.72 : 1)));
+    const { damage, armorReduction } = calculateIncomingDamage({
+      baseDamage: state.enemy.damage,
+      armor: partArmor,
+      inCover: state.inCover
+    });
     state.bodyHealth[part[0]] = Math.max(0, state.bodyHealth[part[0]] - damage);
     if (random() < 0.18) addCondition("Bleeding");
     if (random() < 0.25) addCondition("Suppressed");
@@ -880,13 +879,21 @@ function fireShot(aimed) {
   addActionCost({ noise: (aimed ? 20 : 32) + (equippedItem("primary")?.noiseModifier ?? 0), energy: aimed ? 7 : 5, hydration: 2 });
   if (state.phase === GamePhase.RAID_RESULT || !state.enemy) return;
   const opticBonus = state.fieldMods?.optic ? 0.05 : 0;
-  const survivalPenalty = (state.energy < 20 ? 0.08 : 0) + (state.hydration < 20 ? 0.08 : 0);
   const conditionPenalty = (state.conditions.includes("Suppressed") ? 0.12 : 0) + (state.conditions.includes("Pain") ? 0.06 : 0) + (state.conditions.includes("Fracture") ? 0.1 : 0);
   const skillBonus = (state.skills.marksmanship.level ?? 0) * 0.015 + (state.facilities.armory ?? 0) * 0.02;
-  const chance = Math.max(0.1, Math.min(0.94, (aimed ? 0.84 : 0.68) + skillBonus + (equippedItem("primary")?.accuracyModifier ?? 0) + opticBonus - conditionPenalty - (state.enemy.state === "FLANKING" ? 0.1 : 0) - survivalPenalty));
+  const chance = calculatePlayerHitChance({
+    aimed,
+    skillBonus,
+    weaponAccuracy: equippedItem("primary")?.accuracyModifier ?? 0,
+    opticBonus,
+    conditionPenalty,
+    enemyFlanking: state.enemy.state === "FLANKING",
+    energy: state.energy,
+    hydration: state.hydration
+  });
   playSound("shot");
   if (random() < chance) {
-    const damage = (aimed ? 38 : 26) + (equippedItem("primary")?.damageBonus ?? 0);
+    const damage = calculatePlayerShotDamage({ aimed, weaponDamageBonus: equippedItem("primary")?.damageBonus ?? 0 });
     state.enemy.hp = Math.max(0, state.enemy.hp - damage);
     log(`你${aimed ? "瞄準點射" : "快速射擊"}命中 ${state.enemy.name}（-${damage} HP）。`, "tag-ok");
   } else {
@@ -1304,19 +1311,12 @@ function isWeaponSlotSwap(source, destination) {
 }
 
 function swapWeaponSlots(fromSlot, toSlot) {
-  const fromItem = equippedItem(fromSlot);
-  const toItem = equippedItem(toSlot);
-  if (!fromItem && !toItem) return;
-  if (fromItem && !canEquipItemInSlot(fromItem, toSlot)) {
-    log("此物品與目標裝備槽不相符。", "tag-warn");
+  const result = planEquipmentSwap(state.equipment, fromSlot, toSlot, new Map(items.map((item) => [item.id, item])));
+  if (!result.ok) {
+    if (result.reason !== "invalid-slots") log("此物品與目標裝備槽不相符。", "tag-warn");
     return;
   }
-  if (toItem && !canEquipItemInSlot(toItem, fromSlot)) {
-    log("此物品與目標裝備槽不相符。", "tag-warn");
-    return;
-  }
-  state.equipment[fromSlot] = toItem?.id ?? null;
-  state.equipment[toSlot] = fromItem?.id ?? null;
+  state.equipment = result.equipment;
   persistHideout();
   render();
 }
@@ -1394,20 +1394,27 @@ function moveDraggedItem(source, destination) {
 
       if (!Number.isInteger(source.index)) return;
       if (source.container === destination.container) return;
-      const origin = getRaidContainer(source.container);
-      const item = origin[source.index];
-      if (!item) return;
-      const capacityKey = destination.container === "raidRig" ? "tacticalRig"
-        : destination.container === "raidPocket" ? "pocket"
-          : destination.container === "raidBag" ? "backpack" : "safeBox";
-      const maxCapacity = capacityKey === "safeBox" ? SAFE_CONTAINER_CAPACITY : CONTAINER_CAPACITY[capacityKey];
-      if (target.length >= maxCapacity) {
-        log("此容器已滿，無法放入物品。", "tag-warn");
+      const raidContainersState = {
+        raidRig: state.raidRig,
+        raidPocket: state.raidPocket,
+        raidBag: state.raidBag,
+        safeBox: state.safeBox
+      };
+      const capacities = {
+        raidRig: CONTAINER_CAPACITY[getContainerCapacityKey("raidRig")],
+        raidPocket: CONTAINER_CAPACITY[getContainerCapacityKey("raidPocket")],
+        raidBag: CONTAINER_CAPACITY[getContainerCapacityKey("raidBag")],
+        safeBox: SAFE_CONTAINER_CAPACITY
+      };
+      const result = moveItemBetweenContainers(raidContainersState, source.container, source.index, destination.container, capacities);
+      if (!result.ok) {
+        if (result.reason === "full") log("此容器已滿，無法放入物品。", "tag-warn");
         return;
       }
-      if (destination.container === "safeBox" && state.safeBox.length >= SAFE_CONTAINER_CAPACITY) return;
-      origin.splice(source.index, 1);
-      target.push(item);
+      state.raidRig = result.containers.raidRig;
+      state.raidPocket = result.containers.raidPocket;
+      state.raidBag = result.containers.raidBag;
+      state.safeBox = result.containers.safeBox;
       persistHideout();
       render();
       return;
@@ -1435,15 +1442,27 @@ function moveDraggedItem(source, destination) {
       state.stash.push(structuredClone(item));
       updateContainerCapacities();
     } else {
-      const [item] = state[sourceContainer].splice(source.index, 1);
-      if (!item) return;
-      state.stash.push(item);
+      const containers = {
+        stash: state.stash,
+        tacticalRig: state.tacticalRig,
+        pocket: state.pocket,
+        backpack: state.backpack,
+        safeBox: state.safeBox
+      };
+      const result = moveItemBetweenContainers(containers, sourceContainer, source.index, "stash", { stash: Infinity });
+      if (!result.ok) return;
+      state.stash = result.containers.stash;
+      state.tacticalRig = result.containers.tacticalRig;
+      state.pocket = result.containers.pocket;
+      state.backpack = result.containers.backpack;
+      state.safeBox = result.containers.safeBox;
     }
   } else if (destination.kind === "container" && hideoutContainers.includes(destination.container)) {
     if (sourceContainer === destination.container) return;
     if (sourceEquipment && source.slot === destination.container) return;
     const target = state[destination.container];
-    if (target.length >= CONTAINER_CAPACITY[destination.container]) {
+    const targetCapacity = CONTAINER_CAPACITY[getContainerCapacityKey(destination.container)];
+    if (target.length >= targetCapacity) {
       log("此容器已滿，無法放入物品。", "tag-warn");
       return;
     }
@@ -1458,9 +1477,27 @@ function moveDraggedItem(source, destination) {
       target.push(structuredClone(item));
       updateContainerCapacities();
     } else {
-      const [item] = state[sourceContainer].splice(source.index, 1);
-      if (!item) return;
-      target.push(item);
+      const containers = {
+        stash: state.stash,
+        tacticalRig: state.tacticalRig,
+        pocket: state.pocket,
+        backpack: state.backpack,
+        safeBox: state.safeBox
+      };
+      const capacities = {
+        stash: Infinity,
+        tacticalRig: CONTAINER_CAPACITY.tacticalRig,
+        pocket: CONTAINER_CAPACITY.pocket,
+        backpack: CONTAINER_CAPACITY.backpack,
+        safeBox: SAFE_CONTAINER_CAPACITY
+      };
+      const result = moveItemBetweenContainers(containers, sourceContainer, source.index, destination.container, capacities);
+      if (!result.ok) return;
+      state.stash = result.containers.stash;
+      state.tacticalRig = result.containers.tacticalRig;
+      state.pocket = result.containers.pocket;
+      state.backpack = result.containers.backpack;
+      state.safeBox = result.containers.safeBox;
     }
   } else {
     return;

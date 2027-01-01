@@ -42,6 +42,9 @@ npm run build
 ## 專案結構
 
 - `src/main.js`：遊戲狀態、規則與模組協調入口
+- `src/inventoryService.js`：純函式背包容量、裝備相容、重量、噪音與物品轉移規則
+- `src/combatEngine.js`：純函式命中率、傷害與行動消耗計算
+- `src/gameDefinitions.js`：身體部位、裝備槽、設施與交換方案定義
 - `src/ui.js`：共用 DOM 元件、狀態列、物品列與拖放工具
 - `src/appControls.js`：DOM 事件綁定與鍵盤快捷鍵
 - `src/missionView.js`：委託與劇情任務畫面
@@ -56,5 +59,6 @@ npm run build
 - `data/`：物品、敵人、地圖、掉落表與商人等遊戲資料
 - `schemas/`：`data/` 中 JSON 資料的格式定義（JSON Schema）
 - `scripts/validateBalance.js`：Seeded RNG、掉落分布、七部位傷害與 Phase 4 資料參照檢查
+- `scripts/validateRules.js`：無 DOM 的背包與戰鬥規則檢查（`npm run validate:rules`）
 - `index.html`、`vite.config.js`、`package.json`：Vite 應用程式入口與建置設定
 - `.github/workflows/deploy.yml`：GitHub Pages 自動部署

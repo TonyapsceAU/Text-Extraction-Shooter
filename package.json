@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "validate:balance": "node scripts/validateBalance.js"
+    "validate:balance": "node scripts/validateBalance.js",
+    "validate:rules": "node scripts/validateRules.js",
+    "validate": "npm run validate:balance && npm run validate:rules"
   },
   "devDependencies": {
     "vite": "^7.2.4"

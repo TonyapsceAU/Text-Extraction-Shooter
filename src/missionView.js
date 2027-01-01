@@ -1,9 +1,9 @@
-export function renderMissionView({ board, state, storyQuests, npcs, tasks, vendors, items, makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask }) {
+export function renderMissionView({ board, state, storyQuests, npcs, tasks, vendors, items, makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask, onStoryTabChange }) {
   board.replaceChildren();
   const tabs = document.createElement("div");
   tabs.className = "tabs sub-tabs";
   [["tasks", "Tasks"], ["story", "Story Quests"]].forEach(([id, label]) => {
-    const tab = makeButton(label, () => { state.selectedStoryTab = id; renderMissionView({ board, state, storyQuests, npcs, tasks, vendors, items, makeButton, textLine, beginStoryQuest, completeStoryStage, deliverTask }); }, { className: `tab-button${state.selectedStoryTab === id ? " active" : ""}` });
+    const tab = makeButton(label, () => onStoryTabChange(id), { className: `tab-button${state.selectedStoryTab === id ? " active" : ""}` });
     tab.setAttribute("role", "tab");
     tabs.append(tab);
   });

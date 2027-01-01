@@ -199,7 +199,9 @@
     - 方式一：Alt+左键一键装备
     - 方式二：右键菜单
     ✅ 方式三：拖拽
-- use universial "margin" , remove hardcode "gap"
+- css
+    - facilities card differnt size
+    - use universial "margin" , remove hardcode "gap"
 
 - use native DOM Manipulation to write modular html creations.currently in index.html are mulitpul part that are hardcode to work the same but with differnt class/id,could we extract part of code the use multipult times and make it modular, 
     e.g. 
@@ -213,12 +215,6 @@
 
 - 3 page mission summary.
 
-# 尚未模組化的瓶頸
-    - main.js 承擔過多職責：商店經濟、任務結算、設施升級、局內戰鬥、動態事件、背包容量與拖曳規則全寫在同一個檔案，且直接依賴 DOM 查詢與全域 state。   
-    - View 仍帶狀態與反向耦合：例如 missionView.js 切分頁時直接遞迴呼叫 renderMissionView，raidMapView.js 內含動態事件與撤離條件判斷。   
-    - 常數與定義散落：BODY_PARTS、EQUIPMENT_SLOTS、FACILITY_DEFS、BARTER_OFFERS 寫死在 main.js，若要加 gun-mod 或多張地圖，會很容易變成跨檔改動。   
-    - 缺少純函式核心層：沒有獨立的 combatEngine.js、economyService.js、inventoryService.js，因此 validateBalance.js 只能驗資料與 RNG，難以直接跑無 DOM 的戰鬥/背包規則測試。   
-    - 若要往「完整模組化」推進，最划算的第一步是把 main.js 裡的背包/裝備規則與戰鬥/噪音計算抽成純函式模組，再讓 main.js 只做協調。
 
 
 
