@@ -138,6 +138,8 @@ const state = {
   raidLootPoints: [],
   raidBag: [],
   raidResult: null,
+  resultPage: "kills",
+  raidStats: null,
   searchedLootPoints: []
 };
 
@@ -152,6 +154,45 @@ const DEATH_RECOVERY_RATIO = {
   mine: 0.01,
   unarmed: 0.01
 };
+
+function createEmptyRaidStats() {
+  return {
+    kills: [],
+    health: {
+      leastDamagedPart: "--",
+      totalHealing: 0,
+      totalRehydration: 0,
+      totalEnergyIntake: 0
+    },
+    search: {
+      travelDistance: "--",
+      foundRubles: 0,
+      searchedBodies: 0,
+      foundAttachments: 0,
+      foundProjectiles: 0,
+      foundFoods: 0,
+      foundKeys: 0,
+      foundBarterItems: 0,
+      foundEquipment: 0
+    },
+    combat: {
+      shotsFired: 0,
+      shotsHit: 0,
+      longestKillDistance: "--",
+      headshots: 0,
+      damageToBody: 0,
+      damageAbsorbedByArmor: "--"
+    },
+    exp: {
+      kills: 0,
+      headshotBonus: "--",
+      streakBonus: "--",
+      loot: 0,
+      explore: 0,
+      heal: 0
+    }
+  };
+}
 
 function applyPostDeathHealth(reason = "normal") {
   const ratio = DEATH_RECOVERY_RATIO[reason] ?? DEATH_RECOVERY_RATIO.normal;
@@ -722,6 +763,8 @@ function deploy() {
   //   setCharacterTab("health");
   //   return;
   // }
+  state.resultPage = "kills";
+  state.raidStats = createEmptyRaidStats();
   if (Object.values(CONTAINER_CAPACITY).some((capacity, index) => {
     const key = Object.keys(CONTAINER_CAPACITY)[index];
     return state[key].length > capacity;
@@ -829,7 +872,9 @@ function finishRaid(extracted, { reason = "normal" } = {}) {
       bodyHealth: { ...state.bodyHealth },
       conditions: [...state.conditions],
       hydration: state.hydration,
-      energy: state.energy
+      energy: state.energy,
+      missionSummary: state.raidStats ?? createEmptyRaidStats(),
+      statusKey: extracted ? "survived" : (reason === "disconnect" ? "left" : "kia")
     };
   } else {
     const droppedEquipment = [];
@@ -847,16 +892,17 @@ function finishRaid(extracted, { reason = "normal" } = {}) {
     applyPostDeathHealth(effectiveReason);
 
     state.raidResult = {
-      extracted: false,
-      reason: effectiveReason,
-      gained: 0,
-      carried: [],
-      lost: [...carried, ...droppedEquipment],
+      extracted: true,
+      gained,
+      carried,
+      lost: [],
       protected: protectedItems,
       bodyHealth: { ...state.bodyHealth },
       conditions: [...state.conditions],
       hydration: state.hydration,
-      energy: state.energy
+      energy: state.energy,
+      missionSummary: state.raidStats ?? createEmptyRaidStats(),
+      statusKey: extracted ? "survived" : (reason === "disconnect" ? "left" : "kia")
     };
   }
   state.raidBag = [];
@@ -892,14 +938,31 @@ function fireShot(aimed) {
     hydration: state.hydration
   });
   playSound("shot");
+  if (state.raidStats) state.raidStats.combat.shotsFired += 1;
   if (random() < chance) {
     const damage = calculatePlayerShotDamage({ aimed, weaponDamageBonus: equippedItem("primary")?.damageBonus ?? 0 });
     state.enemy.hp = Math.max(0, state.enemy.hp - damage);
+    if (state.raidStats) {
+      state.raidStats.combat.shotsHit += 1;
+      state.raidStats.combat.damageToBody += damage;
+    }
     log(`你${aimed ? "瞄準點射" : "快速射擊"}命中 ${state.enemy.name}（-${damage} HP）。`, "tag-ok");
   } else {
     log(`射擊未命中 ${state.enemy.name}。`, "tag-warn");
   }
   if (state.enemy.hp <= 0) {
+    if (state.raidStats) {
+      state.raidStats.kills.push({
+        map: map.name,
+        time: "--",
+        name: state.enemy.name,
+        level: state.enemy.level ?? "--",
+        faction: state.enemy.faction ?? "Scav",
+        weapon: equippedItem("primary")?.name ?? equippedItem("secondary")?.name ?? equippedItem("pistol")?.name ?? "--",
+        fatalPart: "--"
+      });
+      state.raidStats.exp.kills += 100;
+    }
     state.deadEnemyInventory = [...(state.enemy.inventory ?? []), weightedLoot(state.enemy.lootTable)].filter(Boolean);
     log(`${state.enemy.name} 已清除。屍體背包可在 Looting 模式搜尋。`, "tag-ok");
     state.enemy = null;
@@ -933,6 +996,15 @@ function lootRoom(pointId) {
   gainSkillXp("scavenging", 4);
   const placed = item ? placeRaidItem(item) : false;
   log(`${point.name}搜刮完成：${item ? placed ? item.name : "容器已滿" : "沒有找到物資"}（噪音增加）。`);
+  if (state.raidStats && item) {
+    state.raidStats.exp.loot += 25;
+    if (item.category === "attachment") state.raidStats.search.foundAttachments += 1;
+    else if (item.category === "ammo") state.raidStats.search.foundProjectiles += 1;
+    else if (item.category === "key") state.raidStats.search.foundKeys += 1;
+    else if (item.category === "material" || item.category === "valuable") state.raidStats.search.foundBarterItems += 1;
+    else if (["weapon", "armor", "gear", "equipment"].includes(item.category)) state.raidStats.search.foundEquipment += 1;
+    else if (item.hydrationRestore || item.energyRestore) state.raidStats.search.foundFoods += 1;
+  }     
   if (state.phase === GamePhase.RAID_RESULT) return;
   updateEnemyState();
   if (random() < Math.min(0.85, 0.2 + state.noise * 0.006)) {
@@ -1072,6 +1144,7 @@ function moveToBuilding(buildingId) {
   gainSkillXp("endurance", 2);
   state.inCover = false;
   log(`移動至 ${target.name}（節點 ${state.buildingIndex + 1}/${map.buildings.length}）。`);
+  if (state.raidStats) state.raidStats.exp.explore += 20;
   if (random() < Math.min(0.75, 0.18 + state.noise * 0.006)) {
     state.enemy = spawnEnemy();
     updateEnemyState();
@@ -1156,6 +1229,10 @@ function lootDeadEnemy(index) {
   placeRaidItem(item);
   gainSkillXp("scavenging", 2);
   log(`從敵人背包取得：${item.name}。`, "tag-ok");
+  if (state.raidStats) {
+    state.raidStats.search.searchedBodies += 1;
+    state.raidStats.exp.loot += 15;
+  }
   if (state.enemy) enemyTurn();
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
@@ -1213,10 +1290,19 @@ function useBandage(index) {
     }
     state.conditions = state.conditions.filter((condition) => condition !== "Bleeding");
     log(`使用${used.name}，治療傷勢並止血。`, "tag-ok");
+    if (state.raidStats) { state.raidStats.health.totalHealing += used.heal; state.raidStats.exp.heal += 15; }
   }
-  if (used.hydrationRestore) state.hydration = Math.min(100, state.hydration + used.hydrationRestore);
-  if (used.energyRestore) state.energy = Math.min(100, state.energy + used.energyRestore);
-  if (used.hydrationRestore || used.energyRestore) log(`使用${used.name}，補充生存狀態。`, "tag-ok");
+  if (used.hydrationRestore) {
+    state.hydration = Math.min(100, state.hydration + used.hydrationRestore);
+    if (state.raidStats) state.raidStats.health.totalRehydration += used.hydrationRestore;
+  }
+  if (used.energyRestore) {
+    state.energy = Math.min(100, state.energy + used.energyRestore);
+    if (state.raidStats) state.raidStats.health.totalEnergyIntake += used.energyRestore;
+  }
+  if (used.hydrationRestore || used.energyRestore) {
+    log(`使用${used.name}，補充生存狀態。`, "tag-ok");
+  }
   addActionCost({ noise: 0, energy: 2, hydration: 1 });
   persistHideout();
   if (state.phase === GamePhase.RAID_RESULT) return;
@@ -1939,9 +2025,17 @@ function syncRaidCharacterTabs() {
 }
 
 function renderResult() {
-  renderResultView({ result: state.raidResult, mapName: map.name, locationName: currentBuilding().name });
+  renderResultView({
+    result: state.raidResult,
+    mapName: map.name,
+    locationName: currentBuilding().name,
+    activePage: state.resultPage,
+    onPageChange: (page) => {
+      state.resultPage = page;
+      renderResult();
+    }
+  });
 }
-
 function render() {
   document.querySelector("#hud").innerHTML = `<span>階段 <strong>${state.phase}</strong></span><span>Funds <strong>$${state.credits}</strong></span>`;
   document.querySelector("#toggleAudio").textContent = `音效：${state.audioEnabled ? "開啟" : "關閉"}`;
