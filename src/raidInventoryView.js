@@ -2,9 +2,7 @@ export function renderRaidInventoryView({ inventory, inventoryHelp, state, capac
   inventory.replaceChildren();
   const loadoutSelected = state.raidCharacterTab === "loadout";
   inventoryHelp.hidden = !loadoutSelected;
-  inventoryHelp.textContent = loadoutSelected
-    ? "拖曳物品至裝備欄可裝備，拖曳裝備回容器可卸下；拖曳物品至其他容器可移動。"
-    : "拖曳物品至其他容器即可移動；切換至 Loadout 可拖曳裝備。";
+//   inventoryHelp.textContent = loadoutSelected ? "拖曳物品至裝備欄可裝備，拖曳裝備回容器可卸下；拖曳物品至其他容器可移動。" : "拖曳物品至其他容器即可移動；切換至 Loadout 可拖曳裝備。";
   const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
   const backpackName = equippedItem("backpack")?.name ?? "未裝備";
   [

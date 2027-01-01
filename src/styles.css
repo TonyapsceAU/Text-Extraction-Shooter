@@ -374,3 +374,14 @@ button:disabled { opacity: .42; cursor: not-allowed; }
     grid-template-columns: 1fr;
   }
 }
+
+.item-context-menu {
+  position: fixed; 
+  z-index: 50; 
+  display: grid; 
+  gap: 4px; 
+  padding: 6px; 
+  background:  var(--panel-raised); 
+  border: 1px solid var(--line); 
+  border-radius: 8px;
+}

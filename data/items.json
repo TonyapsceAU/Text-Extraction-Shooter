@@ -4,7 +4,15 @@
   { "id": "suppressor-parts", "name": "消音器零件", "category": "material", "value": 340, "weight": 0.5 },
   { "id": "bandage", "name": "止血繃帶", "category": "medical", "value": 120, "heal": 35, "weight": 0.2 },
   { "id": "field-ration", "name": "野戰口糧", "category": "medical", "value": 45, "weight": 0.3, "energyRestore": 25 },
-  { "id": "water-bottle", "name": "飲用水", "category": "medical", "value": 55, "weight": 0.5, "hydrationRestore": 30 },
+  {
+    "id": "water-bottle",
+    "name": "飲用水",
+    "category": "medical",
+    "value": 90,
+    "weight": 0.5,
+    "hydrationRestore": 45,
+    "energyRestore": 5
+  },
   { "id": "keycard-yard", "name": "貨場鑰匙卡", "category": "key", "value": 180, "weight": 0.1 },
   { "id": "starter-rifle", "name": "制式步槍", "category": "weapon", "value": 0, "weight": 3.2, "equipmentSlot": "primary", "damageBonus": 0 },
   { "id": "field-helmet", "name": "巡邏頭盔", "category": "armor", "value": 90, "weight": 1.4, "equipmentSlot": "helmet", "armor": 8 },
@@ -122,15 +130,6 @@
     "weight": 0.45,
     "energyRestore": 45,
     "hydrationRestore": 10
-  },
-  {
-    "id": "water-bottle",
-    "name": "飲用水",
-    "category": "medical",
-    "value": 90,
-    "weight": 0.5,
-    "hydrationRestore": 45,
-    "energyRestore": 5
   },
   {
     "id": "expeditionary-fuel-tank",

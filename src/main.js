@@ -995,7 +995,7 @@ function finishRaid(extracted, { reason = "normal" } = {}) {
       hydration: state.hydration,
       energy: state.energy,
       missionSummary: state.raidStats ?? createEmptyRaidStats(),
-      statusKey: extracted ? "survived" : (reason === "disconnect" ? "left" : "kia")
+      statusKey: "survived"
     };
   } else {
     const droppedEquipment = [];
@@ -1123,7 +1123,7 @@ function lootRoom(pointId) {
     else if (item.category === "ammo") state.raidStats.search.foundProjectiles += 1;
     else if (item.category === "key") state.raidStats.search.foundKeys += 1;
     else if (item.category === "material" || item.category === "valuable") state.raidStats.search.foundBarterItems += 1;
-    else if (["weapon", "armor", "gear", "equipment"].includes(item.category)) state.raidStats.search.foundEquipment += 1;
+    else if (["weapon", "armor", "gear", "equipment", "headset", "helmet", "armorVest", "sidearm", "melee", "rig", "backpack", "faceCover", "eyewear"].includes(item.category)) state.raidStats.search.foundEquipment += 1;
     else if (item.hydrationRestore || item.energyRestore) state.raidStats.search.foundFoods += 1;
   }     
   if (state.phase === GamePhase.RAID_RESULT) return;
@@ -1382,7 +1382,6 @@ function moveToSafeBox(index) {
   if (state.phase === GamePhase.RAID_RESULT) return;
   log(`${item.name} 已放入安全箱；陣亡時仍會保留。`, "tag-ok");
   if (state.enemy) enemyTurn();
-  persistHideout();
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
@@ -1428,7 +1427,6 @@ function useBandage(index) {
   persistHideout();
   if (state.phase === GamePhase.RAID_RESULT) return;
   if (state.enemy) enemyTurn();
-  persistHideout();
   if (state.phase !== GamePhase.RAID_RESULT) render();
 }
 
@@ -1813,12 +1811,12 @@ function renderLoadout() {
   document.querySelector("#healthStats").hidden = state.characterTab !== "health";
   const weight = totalLoadoutWeight();
   character.replaceChildren();
-  renderSkills();
-  renderRecoveryInfo();
   if (state.characterTab === "health") {
     renderHealthStats();
     return;
   }
+  renderSkills();
+  renderRecoveryInfo();
   renderOperatorLoadout(character, weight);
 
   const inventory = document.querySelector("#loadoutInventory");

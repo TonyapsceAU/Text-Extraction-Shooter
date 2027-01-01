@@ -162,16 +162,6 @@
         - 戰術耳機	✅Walker's Razor Digital 耳機 x2	or GSSh-01 主動降噪耳機 x2
         - 胸掛與服飾	✅BlackHawk! Commando 胸掛、USEC 棒球帽	or Triton M43-A 胸掛、BEAR 棒球帽
         - 投擲物與飲品	✅M67 手榴彈 x2、威士忌 x1	or F-1 手榴彈 x2（或震撼彈）、伏特加 x1
-    - click item
-        ✅ Left-Click (Single): Selects the item and allows you to drag and drop it to another slot, container, or onto your character.
-        • Left-Click (Double): 
-            Opens the item (if it is a backpack, rig, or storage case)
-            opens the Inspect window (to view stats, durability, and attachments).
-        • Right-Click: Opens the context menu with options like Inspect, Examine, Use, Install, Disassemble, Filter by item (Flea Market), or Discard.
-        • Middle-Click (Scroll Wheel): Examines an unknown/grayed-out item so you can see what it is and pick it up, or folds/unfolds a weapon stock if the item is already examined.
-        • Ctrl + Left-Click: Instantly transfers the item between your stash/inventory and an open container, backpack, or looting body without dragging.
-        • Alt + Left-Click: Instantly equips the item (weapons, armor, helmets, rigs, backpacks, headsets) directly onto your character if the slot is empty.
-        • Shift + Left-Click: Moves an item directly to your Sorting Table (when in your main Stash).
     - 3 page mission summary. leave the info slot empty or "--" if they were not yet implement
         - 第一頁：擊殺名單（Kills）
             ✅ no.(由先到後列出所有確認擊殺)
@@ -224,6 +214,38 @@
         - go to loadout tab when return from raid summary
     - controls
         - 背包與搜刮捷徑 : 操作	預設按鍵	備註
+            ✅ Left-Click (Single): Selects the item and allows you to drag and drop it to another slot, container, or onto your character.
+            • Left-Click (Double): 
+                Opens the item (if it is a backpack, rig, or storage case, unless its equpted)
+                opens the Inspect window : moveable flowting popup, with a cross on top right to close
+                    1. 檢視視窗的區塊組成
+                        1. 頂部標題列（Header / Title Bar）
+                            • 顯示視窗功能（EXAMINE / 檢視）、物品全名、所屬分類路徑（如 Assault Rifle）、右上角重量（如 3.503Kg）與關閉按鈕。
+                        2. 3D 預覽窗（3D Preview）(skip this)
+                            • 可用滑鼠拖曳旋轉、滾輪縮放模型，左下角則會顯示武器精通等級（Weapon Mastering 徽章）或物品狀態圖示。
+                        3. 快捷操作按鈕區（Action Buttons / Context Actions）
+                            • 把滑鼠右鍵選單中的常用指令直接做成按鈕（如裝填 RELOAD、卸彈 UNLOAD、維修 REPAIR、投保 INSURE、拆解 DISASSEMBLE、關聯搜尋 LINKED SEARCH、丟棄 DISCARD 等），在戰局內或裝備中不可用的功能會呈反灰。
+                        4. 數值條區（Stat Bars）
+                            • 以「橫向進度條」呈現核心屬性，例如武器的耐久度（DURABILITY）、武器精通度（WEAPON MASTERING）、人機工效（ERGONOMICS）、垂直／水平後座力（VERTICAL / HORIZONTAL RECOIL）等；護甲與頭盔則會顯示護甲耐久、人機／移速懲罰等。
+                        5. 文字規格表（Detailed Specs / Text Attributes）
+                            • 以「純文字雙欄」列出固定參數，例如射擊模式（TYPES OF FIRE）、射速（FIRE RATE）、口徑（CALIBER）、有效射程（EFFECTIVE DISTANCE）；食物／醫療品則會顯示使用次數、扣除水分／能量或治療效果。
+                        6. 配件與插槽樹狀區（Mod Slots / Attachments / Containers）
+                            • 武器會顯示各零件槽位（槍管、護木、瞄具、彈匣、槍托、膛室子彈等）；現代插板護甲／戰術胸掛會顯示防彈插板槽位；背包或彈藥箱則不會顯示配件欄。
+                        7. 底部物品說明（Description / Lore）
+                            • 介紹物品的現實背景、用途或特殊機制提示（例如某些針劑或鑰匙的說明）。
+                    2. 所有物品的檢視視窗都一樣嗎？大架構相同（都是「標題 → 3D 預覽 → 操作按鈕 → 數值／規格 → 說明」），但會依物品類別自動增減區塊：
+                        • 武器（Guns）： 區塊最完整，7 個區塊全部都有。
+                        • 防彈衣／頭盔（Armor & Helmets）： 有數值條（耐久、人機／轉向懲罰）、文字規格（防護部位、材質）、插板槽位（若支援插板），但沒有開火模式與射速。
+                        • 醫療品／食物／針劑（Meds & Provisions）： 沒有「數值條區（Status 1）」與「配件欄」，只會保留標題、3D 圖、使用／丟棄按鈕、恢復／消耗數值（Status 2）與說明文字。
+                        • 純雜物／鑰匙／材料（Barter Items / Keys）： 最精簡，通常只有標題、3D 圖、搜尋／丟棄按鈕，以及底部的說明文字（鑰匙會多一行使用次數）。
+            • Right-Click: 
+                Opens the context menu with options like 
+                    Inspect window
+                    Examine(skip)
+                    Use
+                    Install
+                    Disassemble(not impliment yet)
+                    Discard
             ❌ 開關背包／物品欄	Tab	開啟角色裝備、健康狀態與倉庫／搜刮介面。
             ✅ 快速轉移	Left Ctrl + 左鍵	在容器、背包、胸掛與倉庫之間直接搬移物品。
             ✅ 快速裝備	Left Alt + 左鍵	把武器、護甲、頭盔、胸掛或背包直接裝上角色對應欄位。
@@ -252,10 +274,10 @@
 - if cant put in the hight light turn fron green to red
 - inventory not refesh(didnt show its content) after back to hideout from raid summery, need to change tab(switch heath<->loadout) to update render, store all from backpack have the same issue.
 - allow manually change item locations in storage
-
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
-
+- test new control ctrl + left,alt + left and delete
+- next i want to work on storge, make it a grid, add sorting ,allow manual orginizing and filters. but first i need to move the current prise labe and the buttons to context menu and inspection windo. however there are not context menu and inspection window and both of them have multipul feater not yet excist. and both are base on items which dont have all the info and value and paramiters.first need to reaserch all item catagoy info.
 - css
     - facilities card differnt size
     - use universial "margin" , remove hardcode "gap"
@@ -314,6 +336,7 @@
     - item
         - 🎽 装备槽位（角色身上直接穿戴）
             ‌- 耳机（Earpiece）‌：拾音降噪，提升听声辨位。
+                - Type(Headsets,In-ear headsets,Helmet headsets),Slot:Earpiece,wieght,size,properties(Blocks Eyewear,Blocks Face cover,Blocks Headwear),funtionality(range,suppression)
             ‌- 头盔（Helmet）‌：头部防护，可挂配件。
             ‌- 面罩（Face Cover）‌：护脸，常与头盔配套。
             ‌- 护目镜（Eyewear）‌：眼部防护，部分带防闪光。
@@ -335,6 +358,7 @@
             ‌- Ammo（弹药）‌：按口径分，与武器配套。
             ‌- Attachments（配件）‌：瞄具、消音器、枪口、握把等。
             ‌- Other Items（其他）‌：任务物品、贵重品、情报类。
+                - dogtag : death time, name, weapon,levle
             ‌- Cash（现金）‌：卢布、美元、欧元，占格小。
             ‌- Cards（钥匙卡）‌：实验室门卡等，高价值小件。
             ‌- Med（医疗）‌：急救包、绷带、止痛药、注射器。

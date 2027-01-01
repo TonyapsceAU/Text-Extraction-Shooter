@@ -1,30 +1,491 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Items",
-  "type": "array",
-  "items": {
-    "type": "object",
-    "required": ["id", "name", "category", "value"],
-    "properties": {
-      "id": { "type": "string" },
-      "name": { "type": "string" },
-      "category": { "enum": ["weapon", "ammo", "medical", "tactical", "valuable", "material", "key", "armor", "equipment", "attachment"] },
-      "value": { "type": "integer", "minimum": 0 },
-      "heal": { "type": "integer", "minimum": 0 },
-      "weight": { "type": "number", "minimum": 0 },
-      "equipmentSlot": { "type": "string" },
-      "slots": { "type": "integer", "minimum": 0 },
-      "armor": { "type": "integer", "minimum": 0 },
-      "modSlot": { "type": "string" },
-      "noiseModifier": { "type": "number" },
-      "accuracyModifier": { "type": "number" },
-      "damageBonus": { "type": "integer" },
-      "energyRestore": { "type": "integer", "minimum": 0 },
-      "hydrationRestore": { "type": "integer", "minimum": 0 },
-      "ammoType": { "type": "string" },
-      "fieldSwappable": { "type": "boolean" },
-      "vital": { "type": "boolean" }
+  "$id": "https://example.local/schemas/item.schema.json",
+  "title": "DeadDropItem",
+  "type": "object",
+  "required": ["id", "name", "category", "value", "weight"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "shortName": { "type": "string" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "headset",
+        "helmet",
+        "faceCover",
+        "eyewear",
+        "armorVest",
+        "weapon",
+        "sidearm",
+        "melee",
+        "rig",
+        "backpack",
+        "ammo",
+        "attachment",
+        "other",
+        "dogtag",
+        "currency",
+        "key",
+        "medical",
+        "food",
+        "barter",
+        "valuable" ,
+        "material",
+        "armor",
+        "equipment",
+        "gear"
+      ]
     },
-    "additionalProperties": false
-  }
+    "equipmentSlot": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "pistol",
+        "earpiece",
+        "tacticalRig",
+        "helmet",
+        "armorVest",
+        "faceCover",
+        "eyewear",
+        "melee",
+        "backpack"
+      ]
+    },
+    "value": { "type": "number", "minimum": 0 },
+    "weight": { "type": "number", "minimum": 0 },
+    "slots": { "type": "integer", "minimum": 0 },
+    "gridSize": { "$ref": "#/$defs/gridSize" },
+    "economy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "traderUnlock": { "type": "string" },
+        "approxPriceRub": { "type": "number", "minimum": 0 },
+        "questTags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "stats": { "type": "object" },
+    "damageBonus": { "type": "number" },
+    "accuracyModifier": { "type": "number" },
+    "noiseModifier": { "type": "number" },
+    "caliber": { "type": "string" },
+    "armor": { "type": "number" },
+    "heal": { "type": "number" },
+    "hydrationRestore": { "type": "number" },
+    "energyRestore": { "type": "number" },
+    "modSlot": { "type": "string" },
+    "fieldSwappable": { "type": "boolean" },
+    "ammoType": { "type": "string" },
+    "vital": { "type": "boolean" }
+  },
+  "$defs": {
+    "gridSize": {
+      "type": "object",
+      "required": ["w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "ricochetChance": { "type": "string", "enum": ["None", "Low", "Medium", "High"] },
+    "deafeningLevel": { "type": "string", "enum": ["None", "Low", "Medium", "High"] },
+    "armorMaterial": {
+      "type": "string",
+      "enum": ["Aramid", "UHMWPE", "Titanium", "Ceramic", "Combined", "Steel", "Titan", "None"]
+    },
+    "penalties": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ergoPenaltyPct": { "type": "number" },
+        "turnSpeedPenaltyPct": { "type": "number" },
+        "moveSpeedPenaltyPct": { "type": "number" },
+        "soundDeafening": { "$ref": "#/$defs/deafeningLevel" }
+      }
+    },
+    "ballistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "armorClass": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "durabilityMax": { "type": "number", "minimum": 0 },
+        "armorMaterial": { "$ref": "#/$defs/armorMaterial" },
+        "ricochetChance": { "$ref": "#/$defs/ricochetChance" },
+        "protectedZones": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["Top", "Nape", "Ears", "Eyes", "Jaws", "Thorax", "Stomach", "Neck", "Groin", "Back", "None"]
+          }
+        }
+      }
+    },
+    "weaponBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weaponClass": {
+          "type": "string",
+          "enum": ["Assault Rifle", "SMG", "DMR", "Bolt-Action", "Shotgun", "LMG", "Assault Carbine", "GL", "Pistol", "Machine Pistol"]
+        },
+        "caliber": { "type": "string" },
+        "fireModes": { "type": "array", "items": { "type": "string", "enum": ["Single", "Burst", "Full-Auto"] } },
+        "fireRateRpm": { "type": "number", "minimum": 0 },
+        "baseErgonomics": { "type": "number" },
+        "baseRecoilVertical": { "type": "number" },
+        "baseRecoilHorizontal": { "type": "number" },
+        "baseMoa": { "type": "number", "minimum": 0 },
+        "muzzleVelocityMs": { "type": "number", "minimum": 0 },
+        "foldable": { "type": "boolean" },
+        "foldedSize": { "$ref": "#/$defs/gridSize" }
+      }
+    },
+    "containerBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "totalCapacity": { "type": "integer", "minimum": 0 },
+        "slotLayout": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "spaceEfficiency": { "type": "number", "minimum": 0 },
+        "penalties": { "$ref": "#/$defs/penalties" }
+      }
+    },
+    "dogtag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "victimName": { "type": "string" },
+        "victimFaction": { "type": "string", "enum": ["USEC", "BEAR"] },
+        "victimLevel": { "type": "integer", "minimum": 1 },
+        "deathTimestamp": { "type": "string" },
+        "killerName": { "type": "string" },
+        "fatalWeapon": { "type": "string" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "const": "headset" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "subType": { "type": "string", "enum": ["Headset", "In-ear headset", "Helmet headset"] },
+              "blocksSlots": { "type": "array", "items": { "type": "string" } },
+              "compatibleHelmets": { "type": "array", "items": { "type": "string" } },
+              "sprintRangeM": { "type": "number", "minimum": 0 },
+              "ambientVolume": { "type": "number" },
+              "compressorThreshold": { "type": "number" },
+              "eqProfile": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "helmet" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "integratedArmor": { "type": "boolean" },
+              "ballistics": { "$ref": "#/$defs/ballistics" },
+              "penalties": { "$ref": "#/$defs/penalties" },
+              "blocksEarpiece": { "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "string" } }] },
+              "modSlots": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "faceCover" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "subType": { "type": "string", "enum": ["Cosmetic / Thermal Mask", "Ballistic Mask"] },
+              "ballistics": { "$ref": "#/$defs/ballistics" },
+              "penalties": { "$ref": "#/$defs/penalties" },
+              "blocksSlots": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "eyewear" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "ballistics": { "$ref": "#/$defs/ballistics" },
+              "flashProtectionPct": { "type": "number", "minimum": 0, "maximum": 100 },
+              "rainGlareNote": { "type": "string" },
+              "blocksSlots": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "armorVest" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "plateSystem": { "type": "string", "enum": ["Plate Carrier", "Legacy / Integrated"] },
+              "softArmorZones": { "type": "array", "items": { "type": "string" } },
+              "softArmorClass": { "type": "integer", "minimum": 0, "maximum": 6 },
+              "plateSlots": { "type": "array", "items": { "type": "string" } },
+              "compatiblePlateCuts": { "type": "array", "items": { "type": "string" } },
+              "defaultPlatesIncluded": { "type": "string" },
+              "penalties": { "$ref": "#/$defs/penalties" },
+              "repairability": { "$ref": "#/$defs/armorMaterial" },
+              "rigCapacity": { "type": "integer", "minimum": 0 },
+              "layoutGrid": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "weapon" } } },
+      "then": { "properties": { "stats": { "$ref": "#/$defs/weaponBase" } } }
+    },
+    {
+      "if": { "properties": { "category": { "const": "sidearm" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "allOf": [
+              { "$ref": "#/$defs/weaponBase" },
+              {
+                "type": "object",
+                "properties": {
+                  "drawSpeedRole": { "type": "string" },
+                  "suppressorCapable": { "type": "boolean" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "melee" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "slashDamage": { "type": "number", "minimum": 0 },
+              "stabDamage": { "type": "number", "minimum": 0 },
+              "slashRangeM": { "type": "number", "minimum": 0 },
+              "stabRangeM": { "type": "number", "minimum": 0 },
+              "staminaBurn": { "type": "number", "minimum": 0 },
+              "specialUtility": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "rig" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "allOf": [
+              { "$ref": "#/$defs/containerBase" },
+              {
+                "type": "object",
+                "properties": {
+                  "isArmored": { "type": "boolean" },
+                  "quickBindEligible": { "type": "boolean" },
+                  "plateSystem": { "type": "string", "enum": ["Plate Carrier", "Legacy / Integrated"] },
+                  "softArmorZones": { "type": "array", "items": { "type": "string" } },
+                  "softArmorClass": { "type": "integer", "minimum": 0, "maximum": 6 },
+                  "plateSlots": { "type": "array", "items": { "type": "string" } },
+                  "defaultPlatesIncluded": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "backpack" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "allOf": [
+              { "$ref": "#/$defs/containerBase" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "stackableInStash": { "oneOf": [{ "type": "boolean" }, { "type": "string" }] }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "ammo" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "caliber": { "type": "string" },
+              "fleshDamage": { "type": "number", "minimum": 0 },
+              "penetrationPower": { "type": "number", "minimum": 0 },
+              "armorDamagePct": { "type": "number", "minimum": 0, "maximum": 100 },
+              "muzzleVelocityMs": { "type": "number", "minimum": 0 },
+              "statModifiers": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "accuracyPct": { "type": "number" },
+                  "recoilPct": { "type": "number" },
+                  "fragmentationChance": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "heavyBleedChance": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "lightBleedChance": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              },
+              "tracer": { "type": "boolean" },
+              "subsonic": { "type": "boolean" },
+              "maxStackSize": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "attachment" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modSubType": {
+                "type": "string",
+                "enum": ["Optic", "Muzzle / Suppressor", "Foregrip", "Pistol Grip", "Handguard", "Barrel", "Stock", "Tactical Device", "Magazine", "Mount"]
+              },
+              "ergonomicsMod": { "type": "number" },
+              "recoilModPct": { "type": "number" },
+              "accuracyModPct": { "type": "number" },
+              "velocityModPct": { "type": "number" },
+              "loudness": { "type": "number" },
+              "muzzleFlashReduction": { "type": "number" },
+              "magnification": { "type": "string" },
+              "reticleType": { "type": "string" },
+              "tacticalModes": { "type": "array", "items": { "type": "string" } },
+              "magCapacity": { "type": "integer", "minimum": 0 },
+              "loadUnloadSpeedPct": { "type": "number" },
+              "compatibleWeaponsOrMounts": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "other" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "itemCategory": { "type": "string", "enum": ["Barter / Crafting", "Valuable", "Intel / Info", "In-Raid Quest Item", "Dogtag"] },
+              "inRaidQuestOnly": { "type": "boolean" },
+              "hideoutUses": { "type": "array", "items": { "type": "string" } },
+              "barterTrades": { "type": "array", "items": { "type": "string" } },
+              "vendorValuePerSlot": { "type": "number", "minimum": 0 },
+              "dogtag": { "$ref": "#/$defs/dogtag" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "dogtag" } } },
+      "then": { "properties": { "stats": { "$ref": "#/$defs/dogtag" } } }
+    },
+    {
+      "if": { "properties": { "category": { "const": "currency" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "currencyType": { "type": "string", "enum": ["RUB", "USD", "EUR", "GP Coin", "Lega Medal"] },
+              "maxStackSize": { "type": "integer", "minimum": 1 },
+              "inRaidCarryLimit": { "type": "integer", "minimum": 0 },
+              "primaryUse": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "key" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "itemType": { "type": "string", "enum": ["Mechanical Key", "Keycard", "Single-Use Keycard"] },
+              "map": { "type": "string" },
+              "maxUses": { "type": "integer", "minimum": 1 },
+              "containerCompatibility": { "type": "array", "items": { "type": "string" } },
+              "unlockPurpose": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "medical" } } },
+      "then": {
+        "properties": {
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "medSubType": { "type": "string", "enum": ["Medkit", "Bandage / Hemostat", "Splint", "Surgical Kit", "Painkiller", "Stimulant / Injector"] },
+              "hpPoolOrUses": { "type": "number", "minimum": 0 },
+              "useTimeSec": { "type": "number", "minimum": 0 },
+              "curesConditions": { "type": "array", "items": { "type": "string" } },
+              "hpCostPerCondition": { "type": "number", "minimum": 0 },
+              "sideEffects": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+              "stimBuffsAndDuration": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
