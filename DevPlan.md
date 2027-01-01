@@ -162,83 +162,18 @@
         - 戰術耳機	✅Walker's Razor Digital 耳機 x2	or GSSh-01 主動降噪耳機 x2
         - 胸掛與服飾	✅BlackHawk! Commando 胸掛、USEC 棒球帽	or Triton M43-A 胸掛、BEAR 棒球帽
         - 投擲物與飲品	✅M67 手榴彈 x2、威士忌 x1	or F-1 手榴彈 x2（或震撼彈）、伏特加 x1
-
+    - click item
+        ✅ Left-Click (Single): Selects the item and allows you to drag and drop it to another slot, container, or onto your character.
+        • Left-Click (Double): 
+            Opens the item (if it is a backpack, rig, or storage case)
+            opens the Inspect window (to view stats, durability, and attachments).
+        • Right-Click: Opens the context menu with options like Inspect, Examine, Use, Install, Disassemble, Filter by item (Flea Market), or Discard.
+        • Middle-Click (Scroll Wheel): Examines an unknown/grayed-out item so you can see what it is and pick it up, or folds/unfolds a weapon stock if the item is already examined.
+        • Ctrl + Left-Click: Instantly transfers the item between your stash/inventory and an open container, backpack, or looting body without dragging.
+        • Alt + Left-Click: Instantly equips the item (weapons, armor, helmets, rigs, backpacks, headsets) directly onto your character if the slot is empty.
+        • Shift + Left-Click: Moves an item directly to your Sorting Table (when in your main Stash).
 
 # Roadmap
-
-這份 Roadmap 依你現有的專案進度（`Vite` + `GitHub Pages` + `schemas/` + `SaveManager` + `GameStateMachine`）與新的三欄式 UI 規格重新編排，採「先跑通單一資料流，再疊加硬核深度」的原則。
-
----
-
-### Phase 0：已完成／地基整理（Architecture & Stabilization）
-* 目標：確認存檔、狀態機與 JSON 驗證完全穩定，不讓後續加 UI 時出錯。
-* 實作項目：
-  * 資料與驗證：清理重複的 `maps.json`，接上 `npm run validate` 驗證 `schemas/*.schema.json`（`items` / `enemies` / `maps` / `lootTables`）
-  * 修正現有 Bug：
-    * 修正 `downloadSave()` 匯出最新 `state` 而非舊的 `saveManager.load()`
-    * 修正 `importSave()` 透過 `GameStateMachine` 安全重置為 `HIDEOUT`（避免殘留 `raidBag` 或 `enemy`）
-    * 修正 `holdExtract()` 雙重 `render()` 與 `weightedLoot()` 缺表防呆
-  * 全域頂列（`base`）：實作 `...` 選單（Settings、Export、Import），確認 GitHub Pages 路徑與 `.gitignore` 忽略 `dist/`
-
----
-
-### Phase 1：三欄骨架與 MVP 閉環（Core Playable Loop）
-* 目標：把你定義的 `HIDEOUT` / `IN_RAID` / `RAID_RESULT` 佈局搭起來，並用最小欄位跑通完整一局。
-* 實作項目：
-  * `HIDEOUT`（分頁：Loadout / Deploy）：
-    * `loadout` 三欄版面：`left-character`（Operator、Skills）+ `middle-inventory`（Carried Gear）+ `right-storage`（Stash 清單、取出／存入、出售）
-    * `deploy` 雙分頁：`map`（顯示 `maps.json` 的 `spawnPoints` / `exits` 預覽）+ `preflight`（部署確認按鈕）
-  * `IN_RAID`（固定三欄骨架）：
-    * `left-map`（扇區進度與撤離點標示）+ `middle-action log`（日誌與動態按鈕）+ `right-character`（共用 Operator 面板及其下方獨立 Carried Gear 面板）
-    * 補齊繃帶回血（消耗 `items.json` 的 `bandage`）與背包容量上限
-  * `RAID_RESULT`：顯示撤離／KIA 判定、收益／遺失清單、`Back to Hideout` 按鈕
-
----
-
-### Phase 2：裝備、7 部位健康與建築節點（Tactical Core）
-* 目標：補上硬核撤離射擊最核心的「配裝風險」與「搜刮決策」。
-* 實作項目：
-  * `character` 深化：
-    * ✅ 完整 `loadout` 槽位（Earpiece、Helmet、Face Cover、Eyewear、Armor Vest、Sling/Back、Holster、Melee）
-    * ✅ 完整容器分層（`Tactical Rig` / `Pocket` / `Backpack` / `Safe Container`）與超重移動／噪音懲罰
-    * ✅ 7 部位 `health` 與 Bleeding、Fracture、Suppressed、Pain 狀態效果
-    * ✅ `Hydration` / `Energy` 行動消耗，以及藏身處回補／治療
-  * `IN_RAID` 建築與搜刮：
-    * ✅ `maps.json` 建築節點圖（室內外掩體、噪音傳導、連線、上鎖區域與鑰匙卡）
-    * ✅ 類型化 `loot-map` 與逐容器搜刮狀態追蹤
-    * ✅ `combat` / `looting` 模式、快射、瞄準、壓制、掩體、撤退、搜屍與物品轉移
-  * `enemies` 升級：
-    * ✅ `PATROL` → `ALERT` → `ENGAGING` → `FLANKING/RETREAT` 狀態機（與噪音及生命值連動）
-    * ✅ 敵人 `inventory` 與陣亡後搜刮裝備／戰利品
-
----
-
-### Phase 3：經濟系統、商人與設施（Hideout Loop）
-* 目標：讓玩家有長期經營動機，形成「出局賺資源 → 回城升級與買裝」的循環。
-* 實作項目：
-  * `HIDEOUT / shops` 三欄佈局：
-    * ✅ `left-vendors shop`（多類型商人、買賣與動態溢價）+ `middle-trade`（以物易物 Barter）+ `right-storage`（`storage-bridge`，僅供賣出或轉入 Stash）
-  * `HIDEOUT / missions`（`task` 分頁）：
-    * ✅ 商人委託 Tasks（Stash 物品進度、聲望解鎖高階商品、獎勵交付）
-  * `hideout / buildings`：
-    * ✅ 設施升級樹：醫療站、軍械庫、倉庫擴容、情報中心
-  * `character / skill`：
-    * ✅ 射擊／後座力控制、搜刮與匿蹤、負重與耐力熟練度成長
-
----
-
-### Phase 4：動態事件、劇情線與打磨（Content & Polish）
-* 目標：拉高重玩價值，並優化純文字介面的操作流暢度。
-* 實作項目：
-  * ✅ `maps / events` 與條件撤離：加入空投、跳閘、增援、陷阱、天氣，以及需要發電機／鑰匙／金錢的條件型撤離點
-  * ✅ `missions / story-quests` 與 `story-lines`：加入 NPC 檔案、好感度互動、對話節點與主／支線任務鏈
-  * UI/UX 與平衡：
-    * ✅ 鍵盤快捷鍵（選取動作；戰鬥／搜刮不需切換模式）
-    * ✅ Seeded RNG 數值驗證（掉落率、物價與 7 部位傷害平衡檢查）
-    * ✅ 可選配 Web Audio API 輕量音效回饋
-
-
-# bug
 - missing gun modifications
 - missing item detail
 - should allow user to plan route or secet next spot to go, the limitaion should be time and each action takes time
@@ -247,7 +182,7 @@
 - sort inventory
 - enemies should have same health mechanic as player
 - more items : Grizzly 醫療包（1105/1800）、Surv12 手術包（15/15）以及一串鑰匙圈（含鑰匙）。
-- better storage ui, may be use grids
+- better storage ui, may be use grids, each grid size as 
 - click item movingbale flowting popup that show details e.g. price, type, dicriptions, and content(e.g. attachment or armor plate or items)
 - should hang in item to level up hideout eqipment
 - add back the action log's colors and UIB
@@ -256,7 +191,7 @@
 - if cant put in the hight light turn fron green to red
 - inventory not refesh(didnt show its content) after back to hideout from raid summery, need to change tab(switch heath<->loadout) to update render, store all from backpack have the same issue.
 - allow manually change item locations in storage
-- 倉庫擴容 · Lv.1/3 : 每級增加背包 2 格容量。 should increese storage spaces not backpack spce
+
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
 - add raid history(not nessary)
@@ -382,64 +317,35 @@
                 ‌杂项、医疗卖 Therapist‌，武器零件卖 Mechanic，护甲服装卖 Ragman。
                 ‌别卖给 Fence‌：他收购价最低，只适合清仓处理没人要的破烂。
             missions : combine the current "task" and "stoy quest", use "story quest" way of display for mission, ie : character -> mission name & story -> character progress & mission requirment -> story -> target -> button
-    - hideout
-        - requterment
-            🏗️ 无前置、可直接建造的 9 个
-                ‌安保（Security）‌：2 万卢布 + 卷尺×1，是发电机的前置。
-                ‌通风（Vents）‌：2.5 万卢布，无材料，是情报中心等的前置。
-                ‌卫生间（Lavatory）‌：2000 卢布 + 卫生纸、牙膏、肥皂、锥子各 1。
-                ‌仓库（Stash）‌：共 4 级，黑边玩家初始即 4 级。
-                ‌供暖（Heating）‌：2.5 万卢布 + 经典火柴×2。
-                ‌集水器（Water Collector）‌：波纹软管×4、螺栓×5、螺母×5、胶带×3。
-                ‌医疗站（Medstation）‌：5 万卢布 + 注射器、药品、绷带、维生素。
-                ‌工作台（Workbench）‌：螺母×2、螺栓×2、Leatherman 多功能钳×1。
-                ‌照明（Illumination）‌：1 万卢布 + 打火机×1。
-            ⚡ 需前置设施解锁的 17 个
-                ‌发电机‌：需‌安保 Lv1‌，10 万卢布 + 火花塞×1。
-                ‌营养部‌：需‌发电机 Lv1‌，2.5 万卢布 + 相位继电器×2 等。
-                ‌休息区‌：需‌通风 Lv1‌。
-                ‌情报中心‌：需‌安保+通风+发电机+工作台各 Lv1‌。
-                ‌靶场‌：需‌照明 Lv1‌，1 小时建成。
-                ‌图书馆‌：需‌休息区 Lv3‌。
-                ‌Scav 宝箱‌：需‌情报中心 Lv2‌，3.3 天建成。
-                ‌比特币矿场‌：需‌情报中心 Lv2‌，1.4 天建成。
-                ‌荣耀展柜‌：需‌易碎墙 Lv6 + 照明 Lv2‌。
-                ‌装备架‌：需‌易碎墙 Lv6 + 照明 Lv2‌，6 小时。
-                ‌健身区‌：需‌易碎墙 Lv6 + 照明 Lv2 + 通风 Lv2‌。
-                ‌武器架‌：需‌照明 Lv3 + 仓库 Lv2‌，12 小时。
-                ‌空气过滤单元‌：需‌发电机 Lv3 + 通风 Lv3‌，48 小时。
-                ‌太阳能‌：需‌发电机 Lv3 + 工作台 Lv3‌，3 天。
-                ‌酿酒处‌：需‌集水器 Lv3 + 营养部 Lv3‌，2 天。
-                ‌易碎墙‌：需‌医疗站 Lv1 + 集水器 Lv1‌，共 6 级。
-                ‌仪式圈‌：需‌安保 Lv1‌，1 小时。
-        - function
-            ⚡ 能源与前置类（本身几乎无收益）
-                ‌发电机‌：为其他设施供电，‌断电则制作变慢或搁置‌，满级燃料槽 +6。
-                ‌通风（Vents）‌：‌无独立功能‌，是仓库、情报中心等的前置。
-                ‌安保（Security）‌：‌无独立功能‌，是发电机等设施的前置。
-                ‌照明（Illumination）‌：‌无属性加成‌，仅让藏身处变亮，是安保 Lv2、靶场 Lv1 的前置。
-                ‌易碎墙（Defective Wall）‌：‌未升级时施加负面惩罚‌，满 6 级转为健身区、惩罚清零。
-            🏥 被动恢复与加成类
-                ‌供暖（Heating）‌：能量回复 ‌+14/小时‌，负面效果消除时间 ‌-50%‌。
-                ‌休息区（Rest Space）‌：能量回复 +3/小时、生命回复 +69/小时、‌最大能量 +10‌。
-                ‌营养部（Nutrition）‌：能量 +36、生命 +32、水分 +12（每小时）。
-                ‌医疗站（Medstation）‌：生命回复 ‌+174/小时‌，并可制作药品。
-                ‌集水器（Water Collector）‌：水分回复 ‌+36/小时‌，可滤出纯净水。
-                ‌空气过滤单元‌：‌Physical 技能经验 +40%‌，需消耗 FP-100 滤芯。
-                ‌健身区（Gym）‌：训练力量与耐力技能，配合空气过滤单元效果更佳。
-            🔧 生产制作类（产出物均带“战局中找到”标记）
-                ‌工作台（Workbench）‌：‌解锁改枪界面‌，制作武器、子弹、配件。
-                ‌卫生间（Lavatory）‌：制作肥皂、布料、低级护甲背包，‌主要产弹匣箱‌。
-                ‌情报中心（Intelligence Center）‌：‌减免部分跳蚤市场货物税‌，加速任务推进，‌保险归还时间缩短 20%‌。
-                ‌比特币矿场‌：显卡产实体比特币，‌最大存量 3 枚‌。
-                ‌酿酒处（Booze Generator）‌：2 糖 + 纯净水产私酒，供 Scav 宝箱使用。
-                ‌Scav 宝箱‌：投入物资随机产出，‌可能开出高价值物品‌。
-                ‌圣诞树‌：限时设施，用装饰球制作沙拉、威士忌、烟花等。
-            📦 存储与试枪类
-                ‌仓库（Stash）‌：容量从 ‌10×30 扩到 10×68‌，共 4 级。
-                ‌靶场（Shooting Range）‌：‌免费试枪不耗子弹‌，也不加后坐力技能。
-                ‌图书馆（Library）‌：提升技能学习速度，需休息区 Lv3。
-                ‌武器架 / 装备架 / 荣耀展柜‌：展示收藏，需易碎墙 Lv6 + 照明 Lv2。
+    - hideout : 設施名稱	建造條件 / 前置要求	核心功能與注意事項
+        安保 (Security)	無前置｜2 萬盧布 + 捲尺×1	無獨立屬性加成；是發電機、儀式圈等設施的關鍵前置。
+        通風 (Vents)	無前置｜2.5 萬盧布（無材料）	無獨立屬性加成；是倉庫、情報中心、休息區的前置。
+        照明 (Illumination)	無前置｜1 萬盧布 + 打火機×1	無屬性加成，僅讓室內變亮；是安保 Lv2、靶場的前置。
+        發電機 (Generator)	需 安保 Lv1｜10 萬盧布 + 火花塞×1	為其他設施供電（斷電會導致製作極慢或擱置）；滿級燃料槽 +6。
+        太陽能 (Solar Power)	需 發電機 Lv3 + 工作台 Lv3｜耗時 3 天	大幅降低發電機的燃料消耗速度。
+        易碎牆 (Defective Wall)	需 醫療站 Lv1 + 集水器 Lv1｜共 6 級	未拆完時會施加負面狀態懲罰；升滿 6 級清除懲罰並解鎖健身區等設施。
+        供暖 (Heating)	無前置｜2.5 萬盧布 + 經典火柴×2	能量回復 +14/小時，負面效果消除時間 -50%。
+        醫療站 (Medstation)	無前置｜5 萬盧布 + 注射器、藥品、繃帶、維生素	生命回復 +174/小時，並可製作各類醫療物資（帶勾）。
+        集水器 (Water Collector)	無前置｜波紋軟管×4、螺栓×5、螺母×5、膠帶×3	水分回復 +36/小時，高階可過濾出純淨水（帶勾）。
+        營養部 (Nutrition Unit)	需 發電機 Lv1｜2.5 萬盧布 + 相位繼電器×2 等	每小時能量 +36、生命 +32、水分 +12，可烹飪食物。
+        休息區 (Rest Space)	需 通風 Lv1	能量回復 +3/小時、生命回復 +69/小時、最大能量上限 +10。
+        健身區 (Gym)	需 易碎牆 Lv6 + 照明 Lv2 + 通風 Lv2	可通過 QTE 小遊戲訓練力量與耐力技能（配合空氣過濾器效果更佳）。
+        空氣過濾單元	需 發電機 Lv3 + 通風 Lv3｜耗時 48 小時	消耗 FP-100 濾芯，提供 Physical（體能類）技能經驗 +40%。
+        圖書館 (Library)	需 休息區 Lv3	提升角色所有技能的學習與升級速度。
+        工作台 (Workbench)	無前置｜螺母×2、螺栓×2、Leatherman 多功能鉗×1	解鎖「改槍」系統；可製作高階子彈、武器與配件。
+        衛生間 (Lavatory)	無前置｜2000 盧布 + 衛生紙、牙膏、肥皂、錐子各 1	無需電力即可運作；製作布料、低級裝甲背包，主要產出彈匣箱。
+        情報中心 (Intelligence)	需 安保 + 通風 + 發電機 + 工作台各 Lv1	減免跳蚤市場手續費、加速任務冷卻、保險歸還時間縮短 20%。
+        比特幣礦場	需 情報中心 Lv2｜耗時 1.4 天	放入顯示卡自動產出實體比特幣（最大存量 3 枚）。
+        釀酒處 (Booze Gen)	需 集水器 Lv3 + 營養部 Lv3｜耗時 2 天	消耗 2 糖 + 純淨水釀造私酒（Moonshine），供賣錢或抽獎。
+        Scav 寶箱	需 情報中心 Lv2｜耗時 3.3 天	投入盧布或私酒進行「抽獎」，有機會開出高價值鑰匙與任務物品。
+        儀式圈 (Cultist Circle)	需 安保 Lv1｜耗時 1 小時	獻祭物品進行神秘儀式，機率換取任務所需物品或稀有裝備。
+        聖誕樹 (Christmas Tree)	活動限時設施（無常駐前置）	收集活動裝飾球製作沙拉、威士忌、煙花等特殊物資。
+        倉庫 (Stash)	無前置（隨版本與等級逐步擴建）	儲存空間從最基礎的 10×30 擴充至 10×68（共 4 級）。
+        靶場 (Shooting Range)	需 照明 Lv1｜耗時 1 小時	免費試槍不消耗子彈與耐久（也不會增加後坐力技能經驗）。
+        武器架 (Weapon Rack)	需 照明 Lv3 + 倉庫 Lv2｜耗時 12 小時	額外儲存與展示槍械，節省主倉庫空間。
+        裝備架 (Gear Rack)	需 易碎牆 Lv6 + 照明 Lv2｜耗時 6 小時	額外儲存與展示整套護甲、胸掛與頭盔。
+        榮耀展櫃 (Hall of Fame)	需 易碎牆 Lv6 + 照明 Lv2	擺放戰利品與狗牌，根據狗牌等級提供戰鬥類技能經驗加成。
+
         - maps
             🗺️ 全部地图清单
                 ‌海关（Customs）‌：10–12 人，35 分钟，4 个 Boss。
