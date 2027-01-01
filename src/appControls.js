@@ -1,4 +1,4 @@
-export function bindAppControls({ state, GamePhase, setHideoutTab, setDeployTab, setCharacterTab, setRaidCharacterTab, restoreAtHideout, toggleAudio, returnToHideout, downloadSave, importSave, fireShot, suppressEnemy, takeCover, tacticalRetreat, lootRoom, lootDeadEnemy, advanceBuilding, holdExtract, currentBuilding }) {
+export function bindAppControls({ state, GamePhase, setHideoutTab, setDeployTab, setCharacterTab, setRaidCharacterTab, restoreAtHideout, toggleAudio, returnToHideout, downloadSave, importSave, fireShot, suppressEnemy, takeCover, tacticalRetreat, lootRoom, lootDeadEnemy, advanceBuilding, holdExtract, currentBuilding,quickTransfer, quickEquip, discardOrDeleteItem, getHoveredPayload, itemPayloadMap }) {
   document.querySelectorAll("[data-hideout-tab]").forEach((button) => button.addEventListener("click", () => setHideoutTab(button.dataset.hideoutTab)));
   document.querySelectorAll("[data-deploy-tab]").forEach((button) => button.addEventListener("click", () => setDeployTab(button.dataset.deployTab)));
   document.querySelectorAll("[data-character-tab]").forEach((button) => button.addEventListener("click", () => setCharacterTab(button.dataset.characterTab)));
@@ -9,6 +9,30 @@ export function bindAppControls({ state, GamePhase, setHideoutTab, setDeployTab,
   document.querySelector("#exportSave").addEventListener("click", downloadSave);
   document.querySelector("#importSave").addEventListener("click", () => document.querySelector("#importFile").click());
   document.querySelector("#importFile").addEventListener("change", (event) => importSave(event.target.files[0]));
+  // Left Ctrl + 左鍵（快速轉移） / Left Alt + 左鍵（快速裝備）
+  document.addEventListener("click", (event) => {
+    if (!event.ctrlKey && !event.altKey) return;
+    const target = event.target.closest("[data-item-source='true']");
+    if (!target) return;
+    const payload = itemPayloadMap.get(target);
+    if (!payload) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.ctrlKey) quickTransfer(payload);
+    else if (event.altKey) quickEquip(payload);
+  }, true);
+
+  // Delete（游標懸停丟棄／刪除）
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Delete" || event.repeat) return;
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    const payload = getHoveredPayload();
+    if (!payload) return;
+    event.preventDefault();
+    discardOrDeleteItem(payload);
+  });
   const menuWrap = document.querySelector(".menu-wrap");
   if (menuWrap) {
     document.addEventListener("click", (event) => {

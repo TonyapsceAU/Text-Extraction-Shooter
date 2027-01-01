@@ -64,7 +64,23 @@ export function statusMetric(label, current, max) {
   return wrapper;
 }
 
+export const itemPayloadMap = new WeakMap();
+let hoveredElement = null;
+
+export function getHoveredPayload() {
+  return hoveredElement ? itemPayloadMap.get(hoveredElement) ?? null : null;
+}
+
+// ui.js
 export function setDragSource(element, source) {
+  itemPayloadMap.set(element, source);
+  element.dataset.itemSource = "true";
+  element.addEventListener("pointerenter", () => {
+    hoveredElement = element;
+  });
+  element.addEventListener("pointerleave", () => {
+    if (hoveredElement === element) hoveredElement = null;
+  });
   element.draggable = true;
   element.classList.add("drag-source");
   element.addEventListener("dragstart", (event) => {

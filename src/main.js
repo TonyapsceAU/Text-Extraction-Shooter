@@ -29,6 +29,7 @@ import { renderMissionView } from "./missionView.js";
 import { renderFacilityView } from "./facilityView.js";
 import { renderRaidInventoryView } from "./raidInventoryView.js";
 import { bindAppControls } from "./appControls.js";
+import { getHoveredPayload, itemPayloadMap } from "./ui.js";
 
 const saveManager = new SaveManager();
 const persisted = saveManager.load();
@@ -154,6 +155,126 @@ const DEATH_RECOVERY_RATIO = {
   mine: 0.01,
   unarmed: 0.01
 };
+
+function quickTransfer(source) {
+  if (!source) return;
+
+  // 戰局內：容器間快速轉移
+  if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) {
+    if (source.kind === "equipment") {
+      // 裝備 -> 依序找有空位的戰局容器
+      const order = ["raidBag", "raidPocket", "raidRig"];
+      for (const dest of order) {
+        if ((dest === "raidRig" && source.slot === "tacticalRig") || (dest === "raidBag" && source.slot === "backpack")) continue;
+        moveDraggedItem(source, { kind: "raidContainer", container: dest });
+        return;
+      }
+      return;
+    }
+    if (source.kind === "raidContainer") {
+      const targetOrder = source.container === "raidRig"
+        ? ["raidBag", "raidPocket"]
+        : source.container === "raidPocket"
+          ? ["raidBag", "raidRig"]
+          : source.container === "raidBag"
+            ? ["raidRig", "raidPocket"]
+            : ["raidBag", "raidPocket", "raidRig"];
+      const dest = targetOrder.find((key) => {
+        const cap = CONTAINER_CAPACITY[getContainerCapacityKey(key)];
+        return getRaidContainer(key).length < cap;
+      });
+      if (dest) moveDraggedItem(source, { kind: "raidContainer", container: dest });
+      else log("其他戰術容器皆已滿。", "tag-warn");
+    }
+    return;
+  }
+
+  // 藏身處：倉庫 <-> 容器／裝備
+  if (state.phase !== GamePhase.HIDEOUT) return;
+
+  if (source.kind === "stash") {
+    const dest = ["tacticalRig", "pocket", "backpack"].find(
+      (key) => state[key].length < CONTAINER_CAPACITY[key]
+    );
+    if (dest) moveDraggedItem(source, { kind: "container", container: dest });
+    else log("戰術容器已滿，無法快速取出。", "tag-warn");
+  } else if (source.kind === "container" || source.kind === "equipment") {
+    moveDraggedItem(source, { kind: "stash" });
+  }
+}
+
+function quickEquip(source) {
+  if (!source) return;
+
+  // 戰局內
+  if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) {
+    if (source.kind !== "raidContainer") return;
+    const item = getRaidContainer(source.container)?.[source.index];
+    if (!item?.equipmentSlot) return;
+    equipFromRaidInventory(source.container, source.index, item.equipmentSlot);
+    return;
+  }
+
+  // 藏身處
+  if (state.phase !== GamePhase.HIDEOUT) return;
+  if (source.kind === "stash") {
+    const item = state.stash[source.index];
+    if (!item?.equipmentSlot) return;
+    equipFromStash(source.index, item.equipmentSlot);
+  } else if (source.kind === "container") {
+    const item = state[source.container]?.[source.index];
+    if (!item?.equipmentSlot) return;
+    equipInventoryItem(source.container, source.index, item.equipmentSlot);
+  }
+}
+
+function discardOrDeleteItem(source) {
+  if (!source) return;
+
+  // 戰局內：丟棄到地上（移除）
+  if ([GamePhase.IN_RAID, GamePhase.EXTRACTING].includes(state.phase)) {
+    if (source.kind === "raidContainer") {
+      const list = getRaidContainer(source.container);
+      const [removed] = list.splice(source.index, 1);
+      if (removed) log(`已丟棄：${removed.name}（留在原地）。`, "tag-warn");
+    } else if (source.kind === "equipment") {
+      if ((source.slot === "tacticalRig" && state.raidRig.length) || (source.slot === "backpack" && state.raidBag.length)) {
+        log("請先清空容器內的物品，再丟棄戰術胸掛或背包。", "tag-warn");
+        return;
+      }
+      const item = equippedItem(source.slot);
+      if (!item) return;
+      state.equipment[source.slot] = null;
+      updateContainerCapacities();
+      log(`已丟棄裝備：${item.name}。`, "tag-warn");
+    }
+    persistHideout();
+    render();
+    return;
+  }
+
+  // 藏身處／倉庫：永久刪除
+  if (state.phase !== GamePhase.HIDEOUT) return;
+  if (source.kind === "stash") {
+    const [removed] = state.stash.splice(source.index, 1);
+    if (removed) log(`已刪除物品：${removed.name}。`, "tag-danger");
+  } else if (source.kind === "container") {
+    const [removed] = state[source.container].splice(source.index, 1);
+    if (removed) log(`已刪除物品：${removed.name}。`, "tag-danger");
+  } else if (source.kind === "equipment") {
+    if ((source.slot === "tacticalRig" || source.slot === "backpack") && state[source.slot].length) {
+      log("請先清空容器內的物品，再刪除裝備。", "tag-warn");
+      return;
+    }
+    const item = equippedItem(source.slot);
+    if (!item) return;
+    state.equipment[source.slot] = null;
+    updateContainerCapacities();
+    log(`已刪除裝備：${item.name}。`, "tag-danger");
+  }
+  persistHideout();
+  render();
+}
 
 function createEmptyRaidStats() {
   return {
@@ -890,19 +1011,19 @@ function finishRaid(extracted, { reason = "normal" } = {}) {
 
     const effectiveReason = reason === "normal" && state.deployedUnarmed ? "unarmed" : reason;
     applyPostDeathHealth(effectiveReason);
-
     state.raidResult = {
-      extracted: true,
-      gained,
-      carried,
-      lost: [],
+      extracted: false,
+      reason: effectiveReason,
+      gained: 0,
+      carried: [],
+      lost: [...carried, ...droppedEquipment],
       protected: protectedItems,
       bodyHealth: { ...state.bodyHealth },
       conditions: [...state.conditions],
       hydration: state.hydration,
       energy: state.energy,
       missionSummary: state.raidStats ?? createEmptyRaidStats(),
-      statusKey: extracted ? "survived" : (reason === "disconnect" ? "left" : "kia")
+      statusKey: effectiveReason === "disconnect" ? "left" : "kia"
     };
   }
   state.raidBag = [];
@@ -2062,7 +2183,8 @@ bindAppControls({
   state, GamePhase, setHideoutTab, setDeployTab, setCharacterTab, setRaidCharacterTab,
   restoreAtHideout, toggleAudio, returnToHideout, downloadSave, importSave,
   fireShot, suppressEnemy, takeCover, tacticalRetreat, lootRoom, lootDeadEnemy,
-  advanceBuilding, holdExtract, currentBuilding
+  advanceBuilding, holdExtract, currentBuilding,
+  quickTransfer, quickEquip, discardOrDeleteItem, getHoveredPayload, itemPayloadMap
 });
 setHideoutTab("loadout");
 setCharacterTab("loadout");

@@ -172,55 +172,67 @@
         • Ctrl + Left-Click: Instantly transfers the item between your stash/inventory and an open container, backpack, or looting body without dragging.
         • Alt + Left-Click: Instantly equips the item (weapons, armor, helmets, rigs, backpacks, headsets) directly onto your character if the slot is empty.
         • Shift + Left-Click: Moves an item directly to your Sorting Table (when in your main Stash).
-- 3 page mission summary. leave the info slot empty or "--" if they were not yet implement
-    - 第一頁：擊殺名單（Kills）
-        ✅ no.(由先到後列出所有確認擊殺)
-        ✅ map
-        - time
-        ✅ name
-        - level
-        - 陣營（USEC、BEAR、Scav、Boss）
-        - status:
-            ✅ 使用武器
-            - 致命部位（例如 Head, eyes 頭眼或 Thorax 胸腔）
-    - 第二頁：戰局數據（Statistics / Data）
-        - health
-            - body part least damage taken 
-            ✅ totle amount of healing 治療量
-            ✅ totle amount of rehydration
-            ✅ totle amount of energy intake
-        - search
-            - travel distence 移動距離
-            - found rubles
-            ✅ search bodys
-            ✅ found attcaments
-            ✅ found projectiles
-            ✅ found foods
-            ✅ found keys
-            ✅ found barter items
-            ✅ found equipment
-        - combat
-            - 將總傷害分為對肉體造成傷害（Damage dealt to body）
-            - 被護甲吸收傷害（Damage absorbed by armor）
-            ✅ 記錄消耗彈藥數
-            ✅ 命中數
-            ✅ 整體命中率
-            - 最遠擊殺距離與爆頭數
-            - pmc kill count
-            - bear kill count
-            - usec kill count
-            - scave kill count
-    - 第三頁：經驗值結算（Experience / EXP）
-        - 各項經驗來源
-            ✅ 擊殺經驗（擊殺時 +100）
-            - 爆頭加成（目前固定 "--"）
-            - 連殺加成（目前固定 "--"）
-            ✅ 搜刮經驗（搜刮點 +25、搜屍 +15）
-            ✅ 探索經驗（移動節點 +20）
-            ✅ 治療經驗（治療 +15）
-        - 撤離狀態倍率
-            ✅ Survived 1.5×、KIA/MIA 0.75×、Left the Action 0×（⚠️ main_2.js 的 KIA 分支漏傳 missionSummary 與 statusKey）
-            - Run-Through 0.5×（倍率表有定義，但目前沒有判定／觸發條件）
+    - 3 page mission summary. leave the info slot empty or "--" if they were not yet implement
+        - 第一頁：擊殺名單（Kills）
+            ✅ no.(由先到後列出所有確認擊殺)
+            ✅ map
+            - time
+            ✅ name
+            - level
+            - 陣營（USEC、BEAR、Scav、Boss）
+            - status:
+                ✅ 使用武器
+                - 致命部位（例如 Head, eyes 頭眼或 Thorax 胸腔）
+        - 第二頁：戰局數據（Statistics / Data）
+            - health
+                - body part least damage taken 
+                ✅ totle amount of healing 治療量
+                ✅ totle amount of rehydration
+                ✅ totle amount of energy intake
+            - search
+                - travel distence 移動距離
+                - found rubles
+                ✅ search bodys
+                ✅ found attcaments
+                ✅ found projectiles
+                ✅ found foods
+                ✅ found keys
+                ✅ found barter items
+                ✅ found equipment
+            - combat
+                - 將總傷害分為對肉體造成傷害（Damage dealt to body）
+                - 被護甲吸收傷害（Damage absorbed by armor）
+                ✅ 記錄消耗彈藥數
+                ✅ 命中數
+                ✅ 整體命中率
+                - 最遠擊殺距離與爆頭數
+                - pmc kill count
+                - bear kill count
+                - usec kill count
+                - scave kill count
+        - 第三頁：經驗值結算（Experience / EXP）
+            - 各項經驗來源
+                ✅ 擊殺經驗（擊殺時 +100）
+                - 爆頭加成（目前固定 "--"）
+                - 連殺加成（目前固定 "--"）
+                ✅ 搜刮經驗（搜刮點 +25、搜屍 +15）
+                ✅ 探索經驗（移動節點 +20）
+                ✅ 治療經驗（治療 +15）
+            - 撤離狀態倍率
+                ✅ Survived 1.5×、KIA/MIA 0.75×、Left the Action 0×（⚠️ main_2.js 的 KIA 分支漏傳 missionSummary 與 statusKey）
+                - Run-Through 0.5×（倍率表有定義，但目前沒有判定／觸發條件）
+        - go to loadout tab when return from raid summary
+    - controls
+        - 背包與搜刮捷徑 : 操作	預設按鍵	備註
+            ❌ 開關背包／物品欄	Tab	開啟角色裝備、健康狀態與倉庫／搜刮介面。
+            ✅ 快速轉移	Left Ctrl + 左鍵	在容器、背包、胸掛與倉庫之間直接搬移物品。
+            ✅ 快速裝備	Left Alt + 左鍵	把武器、護甲、頭盔、胸掛或背包直接裝上角色對應欄位。
+            ✅ 丟棄／刪除物品	Delete（游標懸停）	戰局內丟到地上；倉庫內則會刪除物品。
+            - 旋轉物品	R（拖曳時）	按住左鍵拖曳時翻轉物品方向。
+            - 拆分堆疊	Left Ctrl + 拖曳	將子彈、金錢或可堆疊物品拖進空格時拆分數量。
+            - 檢視／摺疊／估彈匣	滑鼠中鍵	介面中可鑑定未辨識物品、摺疊槍托或估算彈匣剩餘子彈。
+            - 釘選／鎖定物品（倉庫）	P / L	切換釘選或鎖定狀態，避免自動整理或誤賣／誤用。
+            - 關閉上一層視窗	Esc	逐一關閉展開的背包、容器或檢視視窗。
 
 # Roadmap
 - missing gun modifications
@@ -243,11 +255,7 @@
 
 - if found items or enemy body , a new pannel under actionlog pannel , allow player to select/drag and drop to inventory.(maybe make new pannel , inventory and storage all use same program module same method of display , same method of interact)
 - layoit need a mobile version or auto rotate.
-- add raid history(not nessary)
-- equip and unequiping
-    - 方式一：Alt+左键一键装备
-    - 方式二：右键菜单
-    ✅ 方式三：拖拽
+
 - css
     - facilities card differnt size
     - use universial "margin" , remove hardcode "gap"
@@ -260,9 +268,6 @@
     不是完全共用同一份 code
         - Loadout（各自重寫，未抽成共用函式）：main.js 裡的 renderLoadout() 與 renderRaidCharacter() 都各自組裝 metricGrid、EQUIPMENT_SLOTS 格位與拖放綁定，只是呼叫到同一個 renderOperatorLoadout() 輔助函式。   
         - 版面與 CSS（各自獨立）：index.html 分別有 #left-character（藏身處）與 #right-character（戰局），兩邊的 tab 控制也拆成 data-character-tab 與 data-raid-character-tab。   
-- inventory not updating
-- get all from rig,pocket and safe container
-- go to loadout tab when return from raid summary
 
 
 # more details
