@@ -262,7 +262,7 @@
         - 版面與 CSS（各自獨立）：index.html 分別有 #left-character（藏身處）與 #right-character（戰局），兩邊的 tab 控制也拆成 data-character-tab 與 data-raid-character-tab。   
 - inventory not updating
 - get all from rig,pocket and safe container
-
+- go to loadout tab when return from raid summary
 
 
 # more details

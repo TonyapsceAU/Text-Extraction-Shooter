@@ -1614,8 +1614,8 @@ function returnToHideout() {
   state.extractTurnsLeft = 0;
   state.enemy = null;
   state.raidBag = [];
-  state.hideoutTab = "loadout";
   persistHideout();
+  setHideoutTab("loadout");
   render();
 }
 
