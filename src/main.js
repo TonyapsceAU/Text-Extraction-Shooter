@@ -1823,18 +1823,10 @@ function renderLoadout() {
   inventory.replaceChildren();
   const rigName = equippedItem("tacticalRig")?.name ?? "未裝備";
   const backpackName = equippedItem("backpack")?.name ?? "未裝備";
-  inventory.append(inventoryGroup(`Tactical Rig · ${rigName}`, state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, (item, index) => [
-    { label: "存倉", handler: () => storeContainerItem("tacticalRig", index) }
-  ], (item, index) => ({ kind: "container", container: "tacticalRig", index }), { kind: "container", container: "tacticalRig" }));
-  inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, (item, index) => [
-    { label: "存倉", handler: () => storeContainerItem("pocket", index) }
-  ], (item, index) => ({ kind: "container", container: "pocket", index }), { kind: "container", container: "pocket" }));
-  inventory.append(inventoryGroup(`Backpack · ${backpackName}`, state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, (item, index) => [
-    { label: "存入倉庫", handler: () => storeBackpackItem(index) }
-  ], (item, index) => ({ kind: "container", container: "backpack", index }), { kind: "container", container: "backpack" }));
-  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, (item) => [
-    { label: "轉入倉庫", handler: moveSafeBoxToStash }
-  ], (item, index) => ({ kind: "container", container: "safeBox", index }), { kind: "container", container: "safeBox" }));
+  inventory.append(inventoryGroup(`Tactical Rig · ${rigName}`, state.tacticalRig, `${state.tacticalRig.length}/${CONTAINER_CAPACITY.tacticalRig} slots`, () => [], (item, index) => ({ kind: "container", container: "tacticalRig", index }), { kind: "container", container: "tacticalRig" }));
+  inventory.append(inventoryGroup("Pocket", state.pocket, `${state.pocket.length}/${CONTAINER_CAPACITY.pocket} slots`, () => [], (item, index) => ({ kind: "container", container: "pocket", index }), { kind: "container", container: "pocket" }));
+  inventory.append(inventoryGroup(`Backpack · ${backpackName}`, state.backpack, `${state.backpack.length}/${CONTAINER_CAPACITY.backpack} slots`, () => [], (item, index) => ({ kind: "container", container: "backpack", index }), { kind: "container", container: "backpack" }));
+  inventory.append(inventoryGroup("Safe Container", state.safeBox, `${state.safeBox.length}/${SAFE_CONTAINER_CAPACITY} slot`, () => [], (item, index) => ({ kind: "container", container: "safeBox", index }), { kind: "container", container: "safeBox" }));
 }
 
 function renderOperatorLoadout(container, weight = totalLoadoutWeight()) {
@@ -1944,11 +1936,7 @@ function renderStorage() {
   list.className = "item-list";
   if (!state.stash.length) list.textContent = "倉庫尚無戰利品";
   setDropTarget(group, { kind: "stash" });
-  state.stash.forEach((item, index) => list.append(itemRow(item, [
-    ...(item.equipmentSlot ? [{ label: "裝備", handler: () => equipFromStash(index), disabled: true }] : []),
-    ...(item.category === "weapon" ? [{ label: "裝備至 Back", handler: () => equipFromStash(index, "secondary"), disabled: true }] : []),
-    { label: "取出", handler: () => takeFromStash(index), disabled: !["tacticalRig", "pocket", "backpack"].some((key) => state[key].length < CONTAINER_CAPACITY[key]) }
-  ], { kind: "stash", index })));
+  state.stash.forEach((item, index) => list.append(itemRow(item, [], { kind: "stash", index })));
   group.append(list);
   container.append(group);
   container.append(makeButton("存入全部背包物品", storeAllBackpack, {
@@ -2156,6 +2144,7 @@ function renderResult() {
   });
 }
 function render() {
+  closeItemContextMenu()
   document.querySelector("#hud").innerHTML = `<span>階段 <strong>${state.phase}</strong></span><span>Funds <strong>$${state.credits}</strong></span>`;
   document.querySelector("#toggleAudio").textContent = `音效：${state.audioEnabled ? "開啟" : "關閉"}`;
   document.querySelector("#toggleAudio").setAttribute("aria-pressed", String(state.audioEnabled));
@@ -2166,6 +2155,147 @@ function render() {
   if (state.phase === GamePhase.IN_RAID || state.phase === GamePhase.EXTRACTING) renderRaid();
   if (state.phase === GamePhase.RAID_RESULT) renderResult();
 }
+
+let contextMenuEl = null;
+
+function closeItemContextMenu() {
+  if (contextMenuEl) {
+    contextMenuEl.remove();
+    contextMenuEl = null;
+  }
+}
+
+function canUseItem(item) {
+  return Boolean(item?.heal || item?.hydrationRestore || item?.energyRestore || item?.category === "medical" || item?.category === "food");
+}
+
+function canInstallItem(item) {
+  return Boolean(item?.equipmentSlot || item?.modSlot);
+}
+
+function openItemContextMenu(clientX, clientY, source) {
+  closeItemContextMenu();
+  if (!source) return;
+
+  const list = source.kind === "stash"
+    ? state.stash
+    : source.kind === "container"
+      ? state[source.container]
+      : source.kind === "raidContainer"
+        ? getRaidContainer(source.container)
+        : null;
+  const item = source.kind === "equipment" ? equippedItem(source.slot) : list?.[source.index];
+  if (!item) return;
+
+  const menu = document.createElement("div");
+  menu.className = "item-context-menu";
+  menu.setAttribute("role", "menu");
+
+  const actions = [
+    {
+      label: "Inspect window",
+      disabled: false,
+      handler: () => {
+        // TODO: open Inspect window
+      }
+    },
+    {
+      label: "Examine (skip)",
+      disabled: false,
+      handler: () => {
+        // TODO: examine animation / skip
+      }
+    },
+    {
+      label: "Use",
+      disabled: !canUseItem(item),
+      handler: () => {
+        if (source.kind === "raidContainer") {
+          useBandage({ container: source.container, index: source.index });
+        } else if (source.kind === "container" || source.kind === "stash") {
+          const [used] = list.splice(source.index, 1);
+          if (!used) return;
+          if (used.heal) {
+            state.bodyHealth = { ...INITIAL_BODY_HEALTH };
+            state.conditions = state.conditions.filter((c) => c !== "Bleeding");
+          }
+          if (used.hydrationRestore) state.hydration = Math.min(100, state.hydration + used.hydrationRestore);
+          if (used.energyRestore) state.energy = Math.min(100, state.energy + used.energyRestore);
+          log(`已使用 ${used.name}。`, "tag-ok");
+          persistHideout();
+          render();
+        }
+      }
+    },
+    {
+      label: "Install",
+      disabled: !canInstallItem(item),
+      handler: () => {
+        if (!item.equipmentSlot) {
+          // TODO: modSlot weapon install
+          return;
+        }
+        quickEquip(source);
+      }
+    },
+    {
+      label: "Disassemble",
+      disabled: false,
+      handler: () => {
+        // TODO: disassemble guns or gears
+      }
+    },
+    {
+      label: "Discard",
+      disabled: source.kind === "container" && source.container === "safeBox",
+      handler: () => {
+        discardOrDeleteItem(source);
+      }
+    }
+  ];
+
+  actions.forEach(({ label, disabled, handler }) => {
+    const btn = makeButton(label, () => {
+      closeItemContextMenu();
+      handler();
+    }, { disabled });
+    btn.type = "button";
+    btn.setAttribute("role", "menuitem");
+    menu.append(btn);
+  });
+
+  document.body.append(menu);
+  contextMenuEl = menu;
+
+  // 避免超出視窗邊緣
+  const rect = menu.getBoundingClientRect();
+  const left = Math.min(clientX, window.innerWidth - rect.width - 8);
+  const top = Math.min(clientY, window.innerHeight - rect.height - 8);
+  menu.style.left = `${Math.max(8, left)}px`;
+  menu.style.top = `${Math.max(8, top)}px`;
+}
+
+document.addEventListener("contextmenu", (event) => {
+  const target = event.target.closest("[data-item-source='true']");
+  if (!target) {
+    closeItemContextMenu();
+    return;
+  }
+  const payload = itemPayloadMap.get(target);
+  if (!payload) return;
+  event.preventDefault();
+  openItemContextMenu(event.clientX, event.clientY, payload);
+});
+
+document.addEventListener("click", (event) => {
+  if (contextMenuEl && !contextMenuEl.contains(event.target)) {
+    closeItemContextMenu();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeItemContextMenu();
+});
 
 configureUi({
   onDrop: moveDraggedItem,
