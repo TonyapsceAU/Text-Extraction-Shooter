@@ -240,16 +240,16 @@
                         • 純雜物／鑰匙／材料（Barter Items / Keys）： 最精簡，通常只有標題、3D 圖、搜尋／丟棄按鈕，以及底部的說明文字（鑰匙會多一行使用次數）。
             • Right-Click: 
                 ✅ Opens the context menu with options like 
-                    - Inspect window：合理，開物品檢視面板／彈窗。
+                    ✅ Inspect window：合理，開物品檢視面板／彈窗。can open multipul of them
                     - Examine (skip)：合理，若你打算略過檢查動畫就直接顯示屬性，實務上就是直接開 Inspector 或標記 examined = true。
                     - Use（food & meds）：合理，但需限定只對有 heal、hydrationRestore、energyRestore（或 category === "medical" || category === "food"）的物品啟用；另外 useBandage() 在血量已滿且無流血時會直接 return，UI 上最好同步 disable 或提示。
                     - Install：描述寫反了。目前你的 main_3.js 裡 quickEquip() / equipFromStash() / equipFromRaidInventory() 都是「嘗試裝上裝備槽（equipmentSlot / modSlot），裝不上或槽位滿才留在原處／提示失敗」，不是「裝不上就塞進背包」。另外，若要支援槍枝配件（modSlot），要分清楚是裝備到角色槽位還是安裝到武器模組槽。
-                    - Disassemble（guns or gears）：概念合理，但要注意容器防呆——如果拆的是 tacticalRig 或 backpack，裡面還有東西時要先擋掉（跟 discardOrDeleteItem() 一樣的邏輯），且拆下來的配件/零件需要有容量放回容器或 Stash。
+                    ✅ Disassemble（guns or gears）：概念合理，但要注意容器防呆——如果拆的是 tacticalRig 或 backpack，裡面還有東西時要先擋掉（跟 discardOrDeleteItem() 一樣的邏輯），且拆下來的配件/零件需要有容量放回容器或 Stash。
                     - Discard（delete or drop on floor）：方向對，但差一層保護。
                         - 在戰局內是「丟棄在原地（drop）」；在藏身處是「刪除（delete）」。
                         ✅ 建議加上 safeBox 保護（或至少二次確認／明確區分刪除），避免誤刪高價值物品；另外胸掛／背包有內容物時同樣要先擋掉。
                 - 建議的精簡規則表
-                    Inspect：永遠可用（顯示數值、重量、槽位、模組資訊）。
+                    ✅ Inspect：永遠可用（顯示數值、重量、槽位、模組資訊）。
                     Use：僅限醫療／食物／消耗品。
                     Install / Equip：僅限有 equipmentSlot 或 modSlot；成功裝上，失敗則維持原位並記 tag-warn。
                     Disassemble：僅限武器、可拆配件或空容器；拆出零件回填容器/倉庫，空間不足則取消。
@@ -286,6 +286,7 @@
 - layoit need a mobile version or auto rotate.
 - test new control ctrl + left,alt + left and delete
 - next i want to work on storge, make it a grid, add sorting ,allow manual orginizing and filters. but first i need to move the current prise labe and the buttons to context menu and inspection windo. however there are not context menu and inspection window and both of them have multipul feater not yet excist. and both are base on items which dont have all the info and value and paramiters.first need to reaserch all item catagoy info.
+- context menu - inspect window button not working
 
 - css
     - facilities card differnt size

@@ -2145,8 +2145,8 @@ function renderResult() {
 }
 
 function render() {
-  closeInspectWindow()
-  closeItemContextMenu()
+  closeAllInspectWindows();
+  closeItemContextMenu();
   document.querySelector("#hud").innerHTML = `<span>階段 <strong>${state.phase}</strong></span><span>Funds <strong>$${state.credits}</strong></span>`;
   document.querySelector("#toggleAudio").textContent = `音效：${state.audioEnabled ? "開啟" : "關閉"}`;
   document.querySelector("#toggleAudio").setAttribute("aria-pressed", String(state.audioEnabled));
@@ -2277,13 +2277,67 @@ function openItemContextMenu(clientX, clientY, source) {
   menu.style.top = `${Math.max(8, top)}px`;
 }
 
-let inspectWindowEl = null;
+const MAX_INSPECT_WINDOWS = 5;
+const INSPECT_BASE_Z = 60;
+const inspectWindows = new Map();
+let inspectZCounter = INSPECT_BASE_Z;
+let activeInspectKey = null;
 
-function closeInspectWindow() {
-  if (inspectWindowEl) {
-    inspectWindowEl.remove();
-    inspectWindowEl = null;
+function getInspectKey(item, source) {
+  if (item?.uid) return `uid:${item.uid}`;
+  if (source?.kind === "equipment") return `eq:${source.slot}`;
+  if (source?.kind === "stash") return `stash:${source.index}:${item?.id ?? ""}`;
+  if (source?.kind === "container" || source?.kind === "raidContainer") {
+    return `${source.kind}:${source.container}:${source.index}:${item?.id ?? ""}`;
   }
+  return `item:${item?.id ?? item?.name ?? Math.random()}`;
+}
+
+function bringInspectToFront(key) {
+  const modal = inspectWindows.get(key);
+  if (!modal) return;
+  inspectZCounter += 1;
+  modal.style.zIndex = String(inspectZCounter);
+  activeInspectKey = key;
+}
+
+function closeInspectWindow(key) {
+  const modal = inspectWindows.get(key);
+  if (!modal) return;
+  modal.remove();
+  inspectWindows.delete(key);
+  if (activeInspectKey === key) {
+    // 退回剩下視窗中最上層的那一個
+    let topKey = null;
+    let topZ = -1;
+    for (const [k, el] of inspectWindows.entries()) {
+      const z = Number(el.style.zIndex) || INSPECT_BASE_Z;
+      if (z >= topZ) {
+        topZ = z;
+        topKey = k;
+      }
+    }
+    activeInspectKey = topKey;
+  }
+}
+
+function closeTopInspectWindow() {
+  if (activeInspectKey && inspectWindows.has(activeInspectKey)) {
+    closeInspectWindow(activeInspectKey);
+    return true;
+  }
+  const lastKey = [...inspectWindows.keys()].pop();
+  if (lastKey) {
+    closeInspectWindow(lastKey);
+    return true;
+  }
+  return false;
+}
+
+function closeAllInspectWindows() {
+  for (const modal of inspectWindows.values()) modal.remove();
+  inspectWindows.clear();
+  activeInspectKey = null;
 }
 
 function resolveItemFromSource(source) {
@@ -2307,13 +2361,35 @@ function isUnEquippedContainerItem(item, source) {
     || item.equipmentSlot === "tacticalRig";
 }
 
-function openInspectWindow(item) {
-  closeInspectWindow();
+function openInspectWindow(item, source = null) {
+  const key = getInspectKey(item, source);
+
+  // 同物品不重複開，直接置頂
+  if (inspectWindows.has(key)) {
+    bringInspectToFront(key);
+    return;
+  }
+
+  // 超過上限時關掉最舊的那一個
+  if (inspectWindows.size >= MAX_INSPECT_WINDOWS) {
+    const oldestKey = inspectWindows.keys().next().value;
+    if (oldestKey) closeInspectWindow(oldestKey);
+  }
 
   const modal = document.createElement("div");
   modal.className = "item-inspector-modal";
   modal.setAttribute("role", "dialog");
   modal.setAttribute("aria-label", item?.name ?? "Inspect");
+
+  // 依目前視窗數量錯開位置
+  const step = inspectWindows.size * 26;
+  const maxLeft = Math.max(8, window.innerWidth - 428);
+  const maxTop = Math.max(8, window.innerHeight - 260);
+  const left = Math.min(maxLeft, Math.max(8, Math.round(window.innerWidth / 2 - 210) + step));
+  const top = Math.min(maxTop, Math.max(8, 96 + step));
+  modal.style.transform = "none";
+  modal.style.left = `${left}px`;
+  modal.style.top = `${top}px`;
 
   const header = document.createElement("div");
   header.className = "item-inspector-header";
@@ -2321,7 +2397,7 @@ function openInspectWindow(item) {
   const title = document.createElement("span");
   title.textContent = item?.name ? `Inspect · ${item.name}` : "Inspect";
 
-  const closeBtn = makeButton("×", closeInspectWindow, { className: "item-inspector-close" });
+  const closeBtn = makeButton("×", () => closeInspectWindow(key), { className: "item-inspector-close" });
   closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "Close");
 
@@ -2332,7 +2408,11 @@ function openInspectWindow(item) {
 
   modal.append(header, body);
   document.body.append(modal);
-  inspectWindowEl = modal;
+  inspectWindows.set(key, modal);
+  bringInspectToFront(key);
+
+  // 點擊視窗任何地方即置頂
+  modal.addEventListener("pointerdown", () => bringInspectToFront(key));
 
   // 拖曳標題列移動浮動視窗
   let dragging = false;
@@ -2345,7 +2425,6 @@ function openInspectWindow(item) {
     dragging = true;
     offsetX = event.clientX - rect.left;
     offsetY = event.clientY - rect.top;
-    modal.style.transform = "none";
     modal.style.left = `${rect.left}px`;
     modal.style.top = `${rect.top}px`;
     header.setPointerCapture(event.pointerId);
@@ -2353,10 +2432,10 @@ function openInspectWindow(item) {
 
   header.addEventListener("pointermove", (event) => {
     if (!dragging) return;
-    const maxLeft = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
-    const maxTop = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
-    const nextLeft = Math.min(maxLeft, Math.max(8, event.clientX - offsetX));
-    const nextTop = Math.min(maxTop, Math.max(8, event.clientY - offsetY));
+    const limitLeft = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
+    const limitTop = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
+    const nextLeft = Math.min(limitLeft, Math.max(8, event.clientX - offsetX));
+    const nextTop = Math.min(limitTop, Math.max(8, event.clientY - offsetY));
     modal.style.left = `${nextLeft}px`;
     modal.style.top = `${nextTop}px`;
   });
@@ -2381,31 +2460,16 @@ document.addEventListener("dblclick", (event) => {
     // TODO: open backpack / rig / storage case container view
     return;
   }
-  openInspectWindow(item);
-});
-
-document.addEventListener("contextmenu", (event) => {
-  const target = event.target.closest("[data-item-source='true']");
-  if (!target) {
-    closeItemContextMenu();
-    return;
-  }
-  const payload = itemPayloadMap.get(target);
-  if (!payload) return;
-  event.preventDefault();
-  openItemContextMenu(event.clientX, event.clientY, payload);
-});
-
-document.addEventListener("click", (event) => {
-  if (contextMenuEl && !contextMenuEl.contains(event.target)) {
-    closeItemContextMenu();
-  }
+  openInspectWindow(item, source);
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    closeItemContextMenu();
-    closeInspectWindow();
+    if (contextMenuEl) {
+      closeItemContextMenu();
+      return;
+    }
+    closeTopInspectWindow();
   }
 });
 
