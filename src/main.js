@@ -2198,7 +2198,7 @@ function openItemContextMenu(clientX, clientY, source) {
       label: "Inspect window",
       disabled: false,
       handler: () => {
-        // TODO: open Inspect window
+        openInspectWindow(item, source);
       }
     },
     {
@@ -2444,6 +2444,27 @@ function openInspectWindow(item, source = null) {
   header.addEventListener("pointerup", stopDrag);
   header.addEventListener("pointercancel", stopDrag);
 }
+
+document.addEventListener("contextmenu", (event) => {
+  const target = event.target.closest("[data-item-source='true']");
+  if (!target) {
+    closeItemContextMenu();
+    return;
+  }
+  const payload = itemPayloadMap.get(target);
+  event.preventDefault();
+  if (!payload) {
+    closeItemContextMenu();
+    return;
+  }
+  openItemContextMenu(event.clientX, event.clientY, payload);
+});
+
+document.addEventListener("click", (event) => {
+  if (contextMenuEl && !contextMenuEl.contains(event.target)) {
+    closeItemContextMenu();
+  }
+});
 
 document.addEventListener("dblclick", (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
