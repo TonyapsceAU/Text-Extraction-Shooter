@@ -286,7 +286,7 @@
 - layoit need a mobile version or auto rotate.
 - test new control ctrl + left,alt + left and delete
 - next i want to work on storge, make it a grid, add sorting ,allow manual orginizing and filters. but first i need to move the current prise labe and the buttons to context menu and inspection windo. however there are not context menu and inspection window and both of them have multipul feater not yet excist. and both are base on items which dont have all the info and value and paramiters.first need to reaserch all item catagoy info.
-- test right click
+
 
 - css
     - facilities card differnt size

@@ -131,7 +131,7 @@ export function itemRow(item, actions = [], dragSource = null) {
   name.textContent = item.name;
   const meta = document.createElement("span");
   meta.className = "item-meta";
-  meta.textContent = `$${item.value ?? 0}`;
+//   meta.textContent = `$${item.value ?? 0}`;
   row.append(name, meta);
   if (actions.length) {
     const buttons = document.createElement("span");
