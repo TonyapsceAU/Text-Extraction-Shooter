@@ -286,10 +286,6 @@
 - layoit need a mobile version or auto rotate.
 - test new control ctrl + left,alt + left and delete
 - next i want to work on storge, make it a grid, add sorting ,allow manual orginizing and filters. but first i need to move the current prise labe and the buttons to context menu and inspection windo. however there are not context menu and inspection window and both of them have multipul feater not yet excist. and both are base on items which dont have all the info and value and paramiters.first need to reaserch all item catagoy info.
-    - Left-Click (Double): 
-        - Opens the item (if it is a backpack, rig, or storage case, unless its equpted)
-        - else opens the Inspect window : moveable flowting popup, with a cross on top right to close
-            - let could be empty for now
 
 - css
     - facilities card differnt size

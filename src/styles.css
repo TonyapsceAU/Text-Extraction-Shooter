@@ -385,3 +385,48 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   border: 1px solid var(--line); 
   border-radius: 8px;
 }
+
+.item-inspector-modal {
+  position: fixed;
+  z-index: 60;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  min-height: 240px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 42px #000a;
+  overflow: hidden;
+}
+
+.item-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  user-select: none;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.item-inspector-header:active {
+  cursor: grabbing;
+}
+
+.item-inspector-close {
+  padding: 2px 7px;
+  line-height: 1.2;
+  font-size: 12px;
+}
+
+.item-inspector-body {
+  padding: 14px;
+}

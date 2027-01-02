@@ -2143,7 +2143,9 @@ function renderResult() {
     }
   });
 }
+
 function render() {
+  closeInspectWindow()
   closeItemContextMenu()
   document.querySelector("#hud").innerHTML = `<span>階段 <strong>${state.phase}</strong></span><span>Funds <strong>$${state.credits}</strong></span>`;
   document.querySelector("#toggleAudio").textContent = `音效：${state.audioEnabled ? "開啟" : "關閉"}`;
@@ -2275,6 +2277,113 @@ function openItemContextMenu(clientX, clientY, source) {
   menu.style.top = `${Math.max(8, top)}px`;
 }
 
+let inspectWindowEl = null;
+
+function closeInspectWindow() {
+  if (inspectWindowEl) {
+    inspectWindowEl.remove();
+    inspectWindowEl = null;
+  }
+}
+
+function resolveItemFromSource(source) {
+  if (!source) return null;
+  if (source.kind === "equipment") return equippedItem(source.slot);
+  const list = source.kind === "stash"
+    ? state.stash
+    : source.kind === "container"
+      ? state[source.container]
+      : source.kind === "raidContainer"
+        ? getRaidContainer(source.container)
+        : null;
+  return list?.[source.index] ?? null;
+}
+
+function isUnEquippedContainerItem(item, source) {
+  if (!item || source?.kind === "equipment") return false;
+  const category = String(item.category ?? "").toLowerCase();
+  return ["backpack", "rig", "case", "storagecase", "container"].includes(category)
+    || item.equipmentSlot === "backpack"
+    || item.equipmentSlot === "tacticalRig";
+}
+
+function openInspectWindow(item) {
+  closeInspectWindow();
+
+  const modal = document.createElement("div");
+  modal.className = "item-inspector-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-label", item?.name ?? "Inspect");
+
+  const header = document.createElement("div");
+  header.className = "item-inspector-header";
+
+  const title = document.createElement("span");
+  title.textContent = item?.name ? `Inspect · ${item.name}` : "Inspect";
+
+  const closeBtn = makeButton("×", closeInspectWindow, { className: "item-inspector-close" });
+  closeBtn.type = "button";
+  closeBtn.setAttribute("aria-label", "Close");
+
+  header.append(title, closeBtn);
+
+  const body = document.createElement("div");
+  body.className = "item-inspector-body";
+
+  modal.append(header, body);
+  document.body.append(modal);
+  inspectWindowEl = modal;
+
+  // 拖曳標題列移動浮動視窗
+  let dragging = false;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  header.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button")) return;
+    const rect = modal.getBoundingClientRect();
+    dragging = true;
+    offsetX = event.clientX - rect.left;
+    offsetY = event.clientY - rect.top;
+    modal.style.transform = "none";
+    modal.style.left = `${rect.left}px`;
+    modal.style.top = `${rect.top}px`;
+    header.setPointerCapture(event.pointerId);
+  });
+
+  header.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const maxLeft = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
+    const maxTop = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
+    const nextLeft = Math.min(maxLeft, Math.max(8, event.clientX - offsetX));
+    const nextTop = Math.min(maxTop, Math.max(8, event.clientY - offsetY));
+    modal.style.left = `${nextLeft}px`;
+    modal.style.top = `${nextTop}px`;
+  });
+
+  const stopDrag = () => { dragging = false; };
+  header.addEventListener("pointerup", stopDrag);
+  header.addEventListener("pointercancel", stopDrag);
+}
+
+document.addEventListener("dblclick", (event) => {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const target = event.target.closest("[data-item-source='true']");
+  if (!target) return;
+  const source = itemPayloadMap.get(target);
+  const item = resolveItemFromSource(source);
+  if (!item) return;
+
+  event.preventDefault();
+  closeItemContextMenu();
+
+  if (isUnEquippedContainerItem(item, source)) {
+    // TODO: open backpack / rig / storage case container view
+    return;
+  }
+  openInspectWindow(item);
+});
+
 document.addEventListener("contextmenu", (event) => {
   const target = event.target.closest("[data-item-source='true']");
   if (!target) {
@@ -2294,7 +2403,10 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeItemContextMenu();
+  if (event.key === "Escape") {
+    closeItemContextMenu();
+    closeInspectWindow();
+  }
 });
 
 configureUi({
